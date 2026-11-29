@@ -130,7 +130,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. The owner verified stock startup and normal espresso and steam operation after removal, then installed Beta 5.1 from scratch. Pairing, reconnecting, grinder and brew-water recording, recipe settings and the Home screen color, Visualizer, and Beanconqueror all worked. This machine needed a private helper to clear files from an unreleased build. The public removal helper stops on unknown files.
+The Beta Test Kit includes the machine setup and removal tools. The owner verified stock startup and normal espresso and steam operation after removal, then installed Beta 5.1 from scratch. Pairing, reconnecting, grinder and brew-water recording, recipe settings and the Home screen color, Visualizer, and Beanconqueror all worked. The owner’s machine required one-off cleanup of files left by an unreleased test build before the clean install. Beta 5.1 does not install those files, so first-time installs do not require that cleanup.
 
 ## Troubleshooting
 
