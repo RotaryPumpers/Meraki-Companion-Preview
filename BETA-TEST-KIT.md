@@ -24,7 +24,7 @@ Removal took about 18 minutes including two restarts. The clean install took abo
 
 ### Known limitations
 
-- The owner's machine also held files from an unreleased test build. A private helper was used to clear that residue before the clean install. The public removal helper stops on unknown files.
+- Before the clean install, a private helper cleared files left by an unreleased test build on the owner’s machine. Beta 5.1 does not install those files, so first-time installs do not require that cleanup. The public removal helper still stops on unknown files.
 - The Mac launcher is ad hoc signed and lacks Apple notarization. After each restart, wait at least 90 seconds before choosing **7** again, and allow more time if Wi-Fi is still reconnecting.
 - This run leaves full espresso-shot recording on the clean install, rollback and backup restoration, a clean APK install on a fresh phone, and first use on a fresh Mac to be tested. Other machine voltages and MCU versions remain unverified.
 
