@@ -21,7 +21,7 @@ Beta 5.1 fixes **7 Remove Companion from Machine**. If you already installed Bet
 
 The kit includes the Android APK and the Mac launcher for installing Secure Link, pairing your phone, rolling back, and removing the machine service. Extract the ZIP and open `START-HERE.md`.
 
-This beta is for the documented US 110 V machine profile with MCU 5.1.4 and a compatible display build. Run **Check compatibility** before installing. Fresh installation, rollback, and removal passed simulation with this machine payload. Live testing is pending. You can try the Android journal and replay offline with bundled recordings.
+This beta is for the documented US 110 V machine profile with MCU 5.1.4 and a compatible display build. Run **Check compatibility** before installing. A clean Beta 5.1 install passed on the owner's machine on November 29, 2026. See the [live validation notes](BETA-TEST-KIT.md#live-validation--november-29-2026) for the results and test limits. You can try the Android journal and replay offline with bundled recordings.
 
 <p align="center">
   <a href="docs/screenshots/record-offline.webp"><img src="docs/screenshots/record-offline.webp" width="219" alt="Companion Record screen with a saved favourite curve and the current recipe"></a>
@@ -130,7 +130,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. We tested live recording with an existing compatible installation and tested rollback and reactivation on the owner’s machine. Fresh installation and full removal with the exact beta kit still need live validation. Cleanup of older test installations is outside this beta.
+The Beta Test Kit includes the machine setup and removal tools. The owner verified stock startup and normal espresso and steam operation after removal, then installed Beta 5.1 from scratch. Pairing, reconnecting, grinder and brew-water recording, recipe settings and the Home screen color, Visualizer, and Beanconqueror all worked. This machine needed a private helper to clear files from an unreleased build. The public removal helper stops on unknown files.
 
 ## Troubleshooting
 
@@ -152,6 +152,10 @@ Companion is maintained by Rotary Pumpers with development and testing assistanc
 Start with the [Android build and test notes](android/README.md) and the [changelog](CHANGELOG.md). The owner-tested Pixel build preserved the existing journal, recipes, bags, and measured grind totals during an update, and recorded a new espresso shot. The test notes include emulator checks and optional integration results.
 
 For a GitHub issue, include the Companion version, Android version, and what you expected to happen. For a live-connection issue, include the machine model and firmware versions if known. Keep pairing credentials and private journal data out of reports.
+
+## Credits
+
+Thanks to **Claude (Anthropic)** for helping investigate the removal failures and review the clean-reinstall test.
 
 ## License
 
