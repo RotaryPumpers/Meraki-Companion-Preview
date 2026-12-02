@@ -13,15 +13,52 @@
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
+## Meraki display update 1.1.1-70 — Companion status
+
+Meraki has released display software **1.1.1-70** (controller firmware stays at 5.1.4).
+Meraki's release notes list:
+
+- Auto standby options: 30 min (default), 60, 90 and 120 min
+- Volume and brightness moved to the Customization menu
+- A recommended grind setting prompt after scanning an NFC card
+- A new update server, with resumable downloads
+- Interface text and Wi-Fi character fixes
+
+### Companion does not support 1.1.1-70 yet
+
+1.1.1-70 changes how the display stores its live readings, so the current Companion
+release can't read it. Support is in progress. **The Beta 5.1 download has been pulled
+until the new release is ready.**
+
+Companion fails safe: if it doesn't recognize the display software, it doesn't read
+from it. Nothing on your machine is damaged.
+
+### If you have Companion installed and haven't updated yet
+
+You have two options:
+
+1. **Wait to update.** Keep using Companion on 1.1.1-69 until the new release is out.
+2. **Remove Companion first, then update** (recommended if you want the Meraki update now).
+   Run the setup kit and choose **7 (Remove)**, and follow the steps.
+   **Wait at least 90 seconds after each restart** before choosing 7 again.
+   Removal takes about 15–20 minutes.
+
+⚠️ **Removal only works while your machine is still on 1.1.1-69.** After updating, the
+current setup kit won't recognize the machine until the new release.
+
+### If you've already updated
+
+Your machine works normally. Companion won't record or apply recipes until the new release.
+Your shots, recipes and history stay on your phone. When the new release is out,
+we'll post instructions for getting set up again.
+
+Questions? Post in the Meraki Companion App/Service forum (https://rotarypumpers.com/forums/meraki-companion/).
+
 ## Beta Test Kit
 
-**[Download the Meraki Companion 0.4.60 Beta 5.1 Test Kit (ZIP)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.60-beta.5.1/RP-Meraki-Companion-0.4.60-Beta.5.1-Test-Kit.zip)** · [Prerelease notes and warnings](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
+**The Beta 5.1 download has been pulled.** [Beta 5.1 release notes](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
 
-Beta 5.1 fixes **7 Remove Companion from Machine**. If you already installed Beta 5, open `Start-Setup.command` from the new ZIP on the same Mac and choose **7** directly. Discard downloaded copies of the withdrawn Beta 1 ZIP.
-
-The kit includes the Android APK and the Mac launcher for installing Secure Link, pairing your phone, rolling back, and removing the machine service. Extract the ZIP and open `START-HERE.md`.
-
-This beta is for the documented US 110 V machine profile with MCU 5.1.4 and a compatible display build. Run **Check compatibility** before installing. A clean Beta 5.1 install passed on the owner's machine on November 29, 2026. See the [live validation notes](BETA-TEST-KIT.md#live-validation--november-29-2026) for the results and test limits. You can try the Android journal and replay offline with bundled recordings.
+A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 2026. See the [live validation notes](BETA-TEST-KIT.md#live-validation--november-29-2026) for the results and test limits. You can try the Android journal and replay offline with bundled recordings.
 
 <p align="center">
   <a href="docs/screenshots/record-offline.webp"><img src="docs/screenshots/record-offline.webp" width="219" alt="Companion Record screen with a saved favourite curve and the current recipe"></a>
