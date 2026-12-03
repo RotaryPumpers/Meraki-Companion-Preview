@@ -13,46 +13,52 @@
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
-## Meraki display update 1.1.1-70 — Companion status
+## Status update: Meraki display 1.1.1-70 and Companion Beta 5.2
 
-Meraki has released display software **1.1.1-70** (controller firmware stays at 5.1.4).
-Meraki's release notes list:
+**Companion Beta 5.2 adds support for Meraki display software 1.1.1-70.** It installed cleanly on a stock 1.1.1-70 machine. Pairing and recipe application worked. Owner testing is still in progress, and Beta 5.2 isn't available for download yet.
 
-- Auto standby options: 30 min (default), 60, 90 and 120 min
-- Volume and brightness moved to the Customization menu
-- A recommended grind setting prompt after scanning an NFC card
-- A new update server, with resumable downloads
-- Interface text and Wi-Fi character fixes
+### Background
 
-### Companion does not support 1.1.1-70 yet
+- Meraki released display software **1.1.1-70** on December 2, 2026.
+- The update changed where the display program keeps its settings in memory. **Beta 5.1 doesn't work on 1.1.1-70**, and we've pulled the Beta 5.1 download.
+- We removed Companion from the test machine first, then installed 1.1.1-70 through the normal Meraki update process to start from stock.
 
-1.1.1-70 changes how the display stores its live readings, so the current Companion
-release can't read it. Support is in progress. **The Beta 5.1 download has been pulled
-until the new release is ready.**
+### Tested on 1.1.1-70 so far ✅
 
-Companion fails safe: if it doesn't recognize the display software, it doesn't read
-from it. Nothing on your machine is damaged.
+- **Compatibility check.** Setup found the machine without changing anything.
+- **Clean install.** Setup saved a verified backup to the Mac. The automatic restart brought the machine back in 17 seconds without using the power button.
+- **Phone app.** The app updated in place with all data kept. It paired and connected, showing **READY**.
+- **Recipes.** Dose, yield, brew temperature, and pre-infusion all applied and switched back correctly.
+- **Home screen.** Color and name applied correctly.
+- **Water tank.** Removing the tank was detected separately from a low-water condition.
 
-### If you have Companion installed and haven't updated yet
+### Still to test ⏳
 
-You have two options:
+- Record a shot and verify the time, weight, and curve.
+- Run a backflush with the phone connected. Companion should stay connected, keep the backflush out of the shot journal, and log it in Care.
+- Run **Remove Companion from Machine** on 1.1.1-70.
 
-1. **Wait to update.** Keep using Companion on 1.1.1-69 until the new release is out.
-2. **Remove Companion first, then update** (recommended if you want the Meraki update now).
-   Run the setup kit and choose **7 (Remove)**, and follow the steps.
-   **Wait at least 90 seconds after each restart** before choosing 7 again.
-   Removal takes about 15–20 minutes.
+### What's new in Beta 5.2
 
-⚠️ **Removal only works while your machine is still on 1.1.1-69.** After updating, the
-current setup kit won't recognize the machine until the new release.
+- The machine installer targets display **1.1.1-70**. The recorder and Android app also recognize **1.1.1-69** with an existing compatible setup.
+- Setup can restart the machine and show live status while it waits, with improved reconnection after a restart.
+- Companion is designed to stay connected through cleaning cycles and keep them out of the shot journal. The connected backflush test is pending.
+- Companion detects when the water tank is removed.
+- The removal tool recognizes stock displays **1.1.1-69** and **1.1.1-70**. End-to-end removal testing on 1.1.1-70 is pending.
 
-### If you've already updated
+### Known issues being fixed
 
-Your machine works normally. Companion won't record or apply recipes until the new release.
-Your shots, recipes and history stay on your phone. When the new release is out,
-we'll post instructions for getting set up again.
+- After a recipe switches pre-infusion, the app may log a false “pre-infusion unavailable” error even though the switch worked.
+- Companion detects tank removal, but the Record screen doesn't show it yet.
 
-Questions? Post in the Meraki Companion App/Service forum (https://rotarypumpers.com/forums/meraki-companion/).
+### If you use Companion
+
+- **Still on 1.1.1-69.** If you want to keep using Companion, wait for Beta 5.2 before installing the 1.1.1-70 update.
+- **Already on 1.1.1-70.** You'll need Beta 5.2 to resume live recording and recipe application.
+
+We'll post Beta 5.2 here once shot recording, backflush, and removal pass.
+
+Questions? Post in the [Meraki Companion App/Service forum](https://rotarypumpers.com/forums/meraki-companion/).
 
 ## Beta Test Kit
 
@@ -75,6 +81,7 @@ A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 202
 
 ## Contents
 
+- [Display 1.1.1-70 and Beta 5.2 status](#status-update-meraki-display-111-70-and-companion-beta-52)
 - [Beta Test Kit](#beta-test-kit)
 - [Demo videos](#demo-videos)
 - [Features](#features)
