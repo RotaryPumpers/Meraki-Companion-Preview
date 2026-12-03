@@ -15,54 +15,31 @@
 
 ## Status update: Meraki display 1.1.1-70 and Companion Beta 5.2
 
-**Companion Beta 5.2 adds support for Meraki display software 1.1.1-70.** It installed cleanly on a stock 1.1.1-70 machine. Pairing and recipe application worked. Owner testing is still in progress, and Beta 5.2 isn't available for download yet.
+**[Download Meraki Companion Beta 5.2](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.68-beta.5.2/RP-Meraki-Companion-Beta.5.2.zip)** · [Release notes and checksums](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.68-beta.5.2)
 
-### Background
+Extract the ZIP and open **START-HERE.md**. It contains the signed Android APK, the Mac setup launcher, Secure Link, and machine removal.
 
-- Meraki released display software **1.1.1-70** on December 2, 2026.
-- The update changed where the display program keeps its settings in memory. **Beta 5.1 doesn't work on 1.1.1-70**, and we've pulled the Beta 5.1 download.
-- We removed Companion from the test machine first, then installed 1.1.1-70 through the normal Meraki update process to start from stock.
+### Compatibility
 
-### Tested on 1.1.1-70 so far ✅
+- The Beta 5.2 installer targets US 110 V machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
+- The recorder and Android app also recognize **1.1.1-69** on an existing compatible setup. Beta 5.1 was withdrawn after the change to display software 1.1.1-70.
 
-- **Compatibility check.** Setup found the machine without changing anything.
-- **Clean install.** Setup saved a verified backup to the Mac. The automatic restart brought the machine back in 17 seconds without using the power button.
-- **Phone app.** The app updated in place with all data kept. It paired and connected, showing **READY**.
-- **Recipes.** Dose, yield, brew temperature, and pre-infusion all applied and switched back correctly.
-- **Home screen.** Color and name applied correctly.
-- **Water tank.** Removing the tank was detected separately from a low-water condition.
+### Owner testing on 1.1.1-70
 
-### Still to test ⏳
+- Clean install, automatic restart, pairing, and reconnection worked.
+- A live shot saved with duration, brew weight, and curve. Recipe settings and Home name and color applied.
+- Machine removal and reinstall worked. Backflush was tested with a partial cycle.
 
-- Record a shot and verify the time, weight, and curve.
-- Run a backflush with the phone connected. Companion should stay connected, keep the backflush out of the shot journal, and log it in Care.
-- Run **Remove Companion from Machine** on 1.1.1-70.
+### Known issues planned for 5.2.1
 
-### What's new in Beta 5.2
-
-- The machine installer targets display **1.1.1-70**. The recorder and Android app also recognize **1.1.1-69** with an existing compatible setup.
-- Setup can restart the machine and show live status while it waits, with improved reconnection after a restart.
-- Companion is designed to stay connected through cleaning cycles and keep them out of the shot journal. The connected backflush test is pending.
-- Companion detects when the water tank is removed.
-- The removal tool recognizes stock displays **1.1.1-69** and **1.1.1-70**. End-to-end removal testing on 1.1.1-70 is pending.
-
-### Known issues being fixed
-
-- After a recipe switches pre-infusion, the app may log a false “pre-infusion unavailable” error even though the switch worked.
-- Companion detects tank removal, but the Record screen doesn't show it yet.
-
-### If you use Companion
-
-- **Still on 1.1.1-69.** If you want to keep using Companion, wait for Beta 5.2 before installing the 1.1.1-70 update.
-- **Already on 1.1.1-70.** You'll need Beta 5.2 to resume live recording and recipe application.
-
-We'll post Beta 5.2 here once shot recording, backflush, and removal pass.
+- Automatic backflush logging can miss early endings or count pump pulses as separate runs. Use **Care → Backflush → Mark Done** for a missing entry.
+- The app retries temporary connection failures while the machine returns to Wi-Fi. The dedicated **Waking your machine…** message is planned for 5.2.1.
 
 Questions? Post in the [Meraki Companion App/Service forum](https://rotarypumpers.com/forums/meraki-companion/).
 
 ## Beta Test Kit
 
-**The Beta 5.1 download has been pulled.** [Beta 5.1 release notes](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
+**[Download the Beta 5.2 ZIP](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.68-beta.5.2/RP-Meraki-Companion-Beta.5.2.zip).** The Beta 5.1 download has been pulled. [Beta 5.1 release notes](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
 
 A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 2026. See the [live validation notes](BETA-TEST-KIT.md#live-validation--november-29-2026) for the results and test limits. You can try the Android journal and replay offline with bundled recordings.
 
