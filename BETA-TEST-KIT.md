@@ -1,20 +1,39 @@
 # Meraki Companion Beta Test Kit
 
-**Current kit: Beta 5.2.1 (build 103)** — for Meraki display software **1.1.1-70**.
+**Current kit: Beta 5.3 (build 106)** — for Meraki display software **1.1.1-70**.
 
-➡️ **Download:** [Meraki Companion Beta 5.2.1](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)
-Download `RP-Meraki-Companion-Beta.5.2.1-Build.103.zip`, extract it, and open **START-HERE.md**.
+➡️ **Download:** [Meraki Companion Beta 5.3](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.70-beta.5.3)
+Download `RP-Meraki-Companion-Beta.5.3-Build.106.zip`, extract it, and open **START-HERE.md**.
 
 ## Who it's for
 - US 110 V Meraki with controller firmware **5.1.4** and display software **1.1.1-70**
 - A Mac and an Android phone on the same home network as the machine
-- Already on Beta 5.2? Just install the 5.2.1 app over it. No machine or Mac changes needed.
 
 ## What setup does
 1. **Check compatibility** (menu 6). Changes nothing.
 2. **Install** (menu 1). Saves a verified recovery backup on your Mac, then restarts the machine for you.
 3. **Pair your phone** (menu 2). Scan the QR code in Companion and wait for READY.
 4. **Remove Companion** (menu 7) at any time. Restores the original Meraki startup.
+
+## Update from Beta 5.2 or 5.2.1
+
+Open the new APK on your phone and choose **Update**. You keep your journal, machine installation and pairing. No Mac setup is needed.
+
+If you installed with the 5.2 Owner Test kit, run this kit's Mac setup and choose **1 Install** to update the machine, then **2 Pair phone**.
+
+## Kit files
+
+- `Mac/`
+- `SHA256SUMS`
+- `START-HERE.md`
+- `Source/`
+- `Start-Setup.command`
+- `VERIFY.json`
+- `machine/`
+- `phone/`
+- `validation/`
+
+Android 0.4.70 (version code 106).
 
 ## Owner testing on 1.1.1-70 — December 2–3, 2026
 Tested on one US 110 V Meraki (MCU 5.1.4) and a Pixel 8 Pro.
@@ -32,7 +51,7 @@ Tested on one US 110 V Meraki (MCU 5.1.4) and a Pixel 8 Pro.
 - Machines still on display 1.1.1-69: Beta 5.2.1 won't install. Update the machine to 1.1.1-70 first.
 
 ## Older kits
-- **Beta 5.2:** withdrawn, it crashes on a fresh install. Use 5.2.1.
+- **Beta 5.2:** withdrawn, it crashes on a fresh install. Use Beta 5.3.
 - **Beta 5.1 and earlier:** pulled or superseded, built for display 1.1.1-69 only.
 
 ## Credits

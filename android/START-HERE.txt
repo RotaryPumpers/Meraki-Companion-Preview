@@ -1,3 +1,3 @@
-MERAKI COMPANION 0.4.69 BETA 5.2.1
+MERAKI COMPANION 0.4.70 BETA 5.3
 
-Open this directory in Android Studio to build the app. See START-HERE.md at the root of the kit for installation and upgrade instructions. The bundled APK uses version code 103 and the public release signer.
+Open this directory in Android Studio to build the app. See START-HERE.md at the root of the kit for installation and upgrade instructions. The bundled APK uses version code 106 and the public release signer.

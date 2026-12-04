@@ -5,29 +5,28 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Companion-0.4.69%20build%20103-7d987d" alt="Companion version 0.4.69 build 103">
+  <img src="https://img.shields.io/badge/Companion-0.4.70%20build%20106-7d987d" alt="Companion version 0.4.70 build 106">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
-  <img src="https://img.shields.io/badge/status-Beta%205.2.1-7d987d" alt="Beta 5.2.1">
+  <img src="https://img.shields.io/badge/status-Beta%205.3-7d987d" alt="Beta 5.3">
 </p>
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
-## Beta 5.2.1 for Meraki display 1.1.1-70
+## Beta 5.3 for Meraki display 1.1.1-70
 
-**[Download Meraki Companion Beta 5.2.1 (build 103)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.69-beta.5.2.1/RP-Meraki-Companion-Beta.5.2.1-Build.103.zip)** · [Release notes and checksums](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)
+**[Download Meraki Companion Beta 5.3 (build 106)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.70-beta.5.3/RP-Meraki-Companion-Beta.5.3-Build.106.zip)** · [Release notes and checksums](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.70-beta.5.3)
 
 Extract the ZIP and open **START-HERE.md**. The kit includes the signed Android APK, the Mac setup launcher, Secure Link, and the machine removal tool.
 
 ### Compatibility
 
 - The installer targets US 110 V Meraki machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
-- If you already have Beta 5.2, install the 5.2.1 APK over it. Your existing Mac setup and machine installation can stay in place.
-- The 5.2.1 installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
+- The 5.3 installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
 
 ### What's new
 
-- Fixes the crash on a fresh Android install.
+- Shows inlet water flow on live and saved graphs, fixes the Scan pairing code crash, and explains pairing stops in Mac setup.
 - Imports weight-only MerakiThing shots and skips invalid or already-saved entries. Export selected shots from the journal or export a single shot from its details.
 - Logs observed backflush runs if the recording connection ends early and shows **Waking your machine…** during automatic reconnects. Backflush programs started within 90 seconds can be grouped in one entry. Use **Care → Backflush → Mark Done** to add a missing entry.
 
@@ -35,18 +34,18 @@ Questions? Post in the [Meraki Companion App/Service forum](https://rotarypumper
 
 ## Beta Test Kit
 
-**Current version: Beta 5.2.1** — for Meraki display software 1.1.1-70.
+**Current version: Beta 5.3** — for Meraki display software 1.1.1-70.
 
-➡️ **[Download Beta 5.2.1](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)**
-Download `RP-Meraki-Companion-Beta.5.2.1-Build.103.zip`, extract it, and open **START-HERE.md**.
+➡️ **[Download Beta 5.3](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.70-beta.5.3)**
+Download `RP-Meraki-Companion-Beta.5.3-Build.106.zip`, extract it, and open **START-HERE.md**.
 
 **What you need:** a US 110 V Meraki (controller 5.1.4, display 1.1.1-70), a Mac, and an Android phone on the same home network.
 
-**Already using Beta 5.2?** Just install the 5.2.1 app over it. Your shots, recipes and pairing stay; nothing on the Mac or machine changes.
+Beta 5.2 and 5.2.1 users can update through the APK. For the 5.2 Owner Test kit, follow the update steps in START-HERE.md.
 
 For setup menus, owner test results and known limitations, see the **[Beta Test Kit guide](BETA-TEST-KIT.md)**.
 
-> **Older versions:** Beta 5.2 was withdrawn because the app crashed on a fresh install. 5.2.1 fixes it. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
+> **Older versions:** Beta 5.2 was withdrawn because the app crashed on a fresh install. 5.3 fixes it. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
 
 ## Demo videos
 
@@ -55,7 +54,7 @@ For setup menus, owner test results and known limitations, see the **[Beta Test 
 
 ## Contents
 
-- [Beta 5.2.1 for Meraki display 1.1.1-70](#beta-521-for-meraki-display-111-70)
+- [Beta 5.3 for Meraki display 1.1.1-70](#beta-53-for-meraki-display-111-70)
 - [Beta Test Kit](#beta-test-kit)
 - [Demo videos](#demo-videos)
 - [Features](#features)
@@ -148,7 +147,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md#owner-testing-on-111-70--december-23-2026).
+The Beta Test Kit includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md).
 
 ## Troubleshooting
 

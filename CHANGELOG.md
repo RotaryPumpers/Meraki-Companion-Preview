@@ -2,6 +2,13 @@
 
 This history covers the Android app and the separate Mac setup package. Earlier entries are reconstructed milestones from archived release notes, test records, and source snapshots. Versions described as beta, owner test, or developer preview retain those statuses.
 
+## Beta 5.3 · December 4, 2026
+
+- Android 0.4.70 (version code 106) displays inlet water flow in ml/s on live and saved graphs. Shot detail estimates the Water in total in ml. Older shots with inlet readings are supported. Weight-only shots show **Unavailable** for Water in.
+- A single zero between nearby positive inlet readings is interpolated for the graph and total. Raw samples are preserved.
+- Fixed the Android crash when opening **Scan pairing code**.
+- Mac setup displays the pairing helper’s stop reason and directs owners running beta-0.2.4 to update through **1 Install** before pairing.
+
 ## Beta 5.2.1 · December 3, 2026
 
 - Care logs an observed backflush if the recording connection ends before the cleaning signal settles.
