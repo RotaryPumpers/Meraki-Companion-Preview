@@ -1,29 +1,39 @@
 # Meraki Companion Beta Test Kit
 
-**The Beta 5.1 download has been pulled.** See the [display update compatibility notice](README.md#meraki-display-update-111-70--companion-status) before updating your machine. [Beta 5.1 release notes](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
+**Current kit: Beta 5.2.1 (build 103)** — for Meraki display software **1.1.1-70**.
 
-Beta 5.1 includes **7 Remove Companion from Machine** for machines still on display software 1.1.1-69. If you already have a local copy of the kit, follow the removal steps in `START-HERE.md` before updating the display software.
+➡️ **Download:** [Meraki Companion Beta 5.2.1](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)
+Download `RP-Meraki-Companion-Beta.5.2.1-Build.103.zip`, extract it, and open **START-HERE.md**.
 
-## Live validation — November 29, 2026
+## Who it's for
+- US 110 V Meraki with controller firmware **5.1.4** and display software **1.1.1-70**
+- A Mac and an Android phone on the same home network as the machine
+- Already on Beta 5.2? Just install the 5.2.1 app over it. No machine or Mac changes needed.
 
-The owner confirmed a clean install of Beta 5.1 on one US 110 V Meraki with MCU 5.1.4 after removing Companion, Secure Link, and the Go-based setup and verifying stock operation.
+## What setup does
+1. **Check compatibility** (menu 6). Changes nothing.
+2. **Install** (menu 1). Saves a verified recovery backup on your Mac, then restarts the machine for you.
+3. **Pair your phone** (menu 2). Scan the QR code in Companion and wait for READY.
+4. **Remove Companion** (menu 7) at any time. Restores the original Meraki startup.
 
-| Check | Observed result |
-| --- | --- |
-| Removal and return to stock | The verified backup and removal workflow completed across two restarts. The final check confirmed stock startup and no Companion files or processes. The owner pulled an espresso shot and steamed milk in stock mode. |
-| Clean Beta 5.1 install | Staging, backup, activation, and **Check after restart** passed. The launcher confirmed the running services. Phone pairing reached **READY**, and disconnect and reconnect worked. |
-| Recording | Secure Link recorded a grinder run and a short brew-water run over certificate-verified TLS. |
-| Recipe and Home screen | The owner applied a recipe and confirmed that all selected settings and the assigned grey Home screen color applied. |
-| Integrations | The owner confirmed Visualizer and Beanconqueror sync. |
+## Owner testing on 1.1.1-70 — December 2–3, 2026
+Tested on one US 110 V Meraki (MCU 5.1.4) and a Pixel 8 Pro.
+- Clean install to READY on the phone: about 4 minutes. Machine back after each automatic restart in under 25 seconds.
+- Shots recorded and saved with time, weight and curve.
+- Recipes applied dose, yield, temperature and pre-infusion, plus Home color and name.
+- Water-tank-removed detection; backflush no longer disconnects Companion or saves as a shot.
+- Removal restored the original startup with no Companion files left; reinstall worked.
+- A full 139-shot journal backup imported completely (5.2.1).
 
-Removal took about 18 minutes including two restarts. The clean install took about 8–10 minutes from starting the kit to **READY**. These are timings from one run.
+## Known limitations
+- Two backflush programs started within 90 seconds of each other may be logged as one. Add one by hand in **Care → Backflush → Mark Done**.
+- The Mac launcher isn't notarized. The first time, macOS may block it; see START-HERE for how to open it.
+- Tested on one machine and one phone. Other voltages, firmware and phones are untested.
+- Machines still on display 1.1.1-69: Beta 5.2.1 won't install. Update the machine to 1.1.1-70 first.
 
-### Known limitations
+## Older kits
+- **Beta 5.2:** withdrawn, it crashes on a fresh install. Use 5.2.1.
+- **Beta 5.1 and earlier:** pulled or superseded, built for display 1.1.1-69 only.
 
-- Before the clean install, a private helper cleared files left by an unreleased test build on the owner’s machine. Beta 5.1 does not install those files, so first-time installs do not require that cleanup. The public removal helper still stops on unknown files.
-- The Mac launcher is ad hoc signed and lacks Apple notarization. After each restart, wait at least 90 seconds before choosing **7** again, and allow more time if Wi-Fi is still reconnecting.
-- This run leaves full espresso-shot recording on the clean install, rollback and backup restoration, a clean APK install on a fresh phone, and first use on a fresh Mac to be tested. Other machine voltages and MCU versions remain unverified.
-
-### Credits
-
-Thanks to **Claude (Anthropic)** for helping investigate the removal failures and review the clean-reinstall test.
+## Credits
+Thanks to Claude (Anthropic) for help investigating removal failures, reviewing release kits, and testing support.
