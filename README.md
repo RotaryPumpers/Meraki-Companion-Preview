@@ -35,15 +35,18 @@ Questions? Post in the [Meraki Companion App/Service forum](https://rotarypumper
 
 ## Beta Test Kit
 
-See the [Beta Test Kit guide](BETA-TEST-KIT.md) for setup menus, owner testing, and known limitations. [Beta 5.2](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.68-beta.5.2) was withdrawn after a crash on fresh installs.
+**Current version: Beta 5.2.1** — for Meraki display software 1.1.1-70.
 
-<p align="center">
-  <a href="docs/screenshots/record-offline.webp"><img src="docs/screenshots/record-offline.webp" width="219" alt="Companion Record screen with a saved favourite curve and the current recipe"></a>
-  <a href="docs/screenshots/shots-journal.webp"><img src="docs/screenshots/shots-journal.webp" width="219" alt="Companion shot journal with recent shots and recorded usage totals"></a>
-  <a href="docs/screenshots/recipes.webp"><img src="docs/screenshots/recipes.webp" width="219" alt="Companion Recipes screen with the selected recipe and saved brew settings"></a>
-</p>
+➡️ **[Download Beta 5.2.1](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)**
+Download `RP-Meraki-Companion-Beta.5.2.1-Build.103.zip`, extract it, and open **START-HERE.md**.
 
-<p align="center"><sub>Record · Shot journal · Recipe library</sub></p>
+**What you need:** a US 110 V Meraki (controller 5.1.4, display 1.1.1-70), a Mac, and an Android phone on the same home network.
+
+**Already using Beta 5.2?** Just install the 5.2.1 app over it. Your shots, recipes and pairing stay; nothing on the Mac or machine changes.
+
+For setup menus, owner test results and known limitations, see the **[Beta Test Kit guide](BETA-TEST-KIT.md)**.
+
+> **Older versions:** Beta 5.2 was withdrawn because the app crashed on a fresh install. 5.2.1 fixes it. Beta 5.1 and earlier were built for display 1.1.1-69 and are no longer supported.
 
 ## Demo videos
 
