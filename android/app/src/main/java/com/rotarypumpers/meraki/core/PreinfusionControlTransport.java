@@ -57,9 +57,12 @@ public final class PreinfusionControlTransport implements AutoCloseable {
   if(!"result".equals(r.optString("type"))||!q.getString("id").equals(r.optString("id")))throw new IOException("Pre-infusion response does not match request");
   String status=r.optString("status");if(!java.util.Arrays.asList("verified","unchanged","incomplete","busy","rejected","pending","unknown").contains(status))throw new IOException("Unknown pre-infusion result");
   if(status.equals("verified")||status.equals("unchanged")){
-   org.json.JSONObject p=r.getJSONObject("preinfusion");PreinfusionState.validate(p);if(!p.optBoolean("saved_match"))throw new IOException("Saved settings not verified");
+   org.json.JSONObject p=r.getJSONObject("preinfusion");PreinfusionState.validate(p);if(!p.optBoolean("saved_match"))throw new SavedSettingsUnconfirmed();
    if(q.has("preinfusion")){org.json.JSONObject change=q.getJSONObject("preinfusion"),expected=change.getJSONObject("expected");if(p.getBoolean("enabled")!=change.getBoolean("enabled")||!PreinfusionState.sameSettings(p,expected)||!p.optBoolean("settings_preserved")||(status.equals("verified")&&!p.optBoolean("native_reply")))throw new IOException("Pre-infusion result differs from requested change");}
   }return r;
+ }
+ public static final class SavedSettingsUnconfirmed extends IOException {
+  public SavedSettingsUnconfirmed(){super("Saved settings not verified");}
  }
  public void close(){SSLSocket s;synchronized(this){closed=true;s=socket;socket=null;}AsyncSocketClose.close(s);}
 }

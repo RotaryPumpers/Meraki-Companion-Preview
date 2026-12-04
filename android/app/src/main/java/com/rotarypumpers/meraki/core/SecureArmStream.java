@@ -28,7 +28,15 @@ public final class SecureArmStream {
    }
   } finally {transport.close();}
  }
-    private static final String DISPLAY_SHA = "df0c10a7c72a710ff5fb703c39e97a47e69f4fc2032e0fb6be54000784665473";
+    /** Stock Meraki display builds the recorder supports, by SHA-256 of demo_v9. */
+    static final java.util.Map<String,String> DISPLAY_BUILDS = java.util.Map.of(
+        "df0c10a7c72a710ff5fb703c39e97a47e69f4fc2032e0fb6be54000784665473", "1.1.1-69",
+        "434068e7deb042ec6d6b98d004ce83f8dc2a1a178c4df927335c662369346281", "1.1.1-70");
+    static boolean supportedDisplay(JSONObject row)throws Exception{
+        String build=DISPLAY_BUILDS.get(row.getString("display_sha256"));
+        // Recorders before 1.1.1-70 support send no display_build; newer ones must agree with the hash.
+        return build!=null&&(!row.has("display_build")||build.equals(row.getString("display_build")));
+    }
 
     public interface Sink {
         void metadata(JSONObject metadata)throws Exception;
@@ -44,7 +52,7 @@ public final class SecureArmStream {
             if(!line.startsWith("{"))throw new IOException("ARM recorder: "+line);
             JSONObject row=new JSONObject(line);String type=row.getString("type");
             if(type.equals("metadata")){
-                if(metadata||!row.getString("format").equals("rp-display-cache-v1")||row.getInt("stream_protocol")!=2||!row.getString("display_sha256").equals(DISPLAY_SHA)||!validIdentity(row)||row.getInt("register_count")!=112||row.getInt("period_ms")!=500||!row.getString("source").equals("display_cache")||row.getBoolean("sensor_synchronous"))throw new IOException("ARM identity or format mismatch");
+                if(metadata||!row.getString("format").equals("rp-display-cache-v1")||row.getInt("stream_protocol")!=2||!supportedDisplay(row)||!validIdentity(row)||row.getInt("register_count")!=112||row.getInt("period_ms")!=500||!row.getString("source").equals("display_cache")||row.getBoolean("sensor_synchronous"))throw new IOException("ARM identity or format mismatch");
                 metadata=true;
             }else if(type.equals("sample")){
                 if(!metadata||row.getLong("seq")!=sequence++)throw new IOException("ARM sample sequence mismatch");

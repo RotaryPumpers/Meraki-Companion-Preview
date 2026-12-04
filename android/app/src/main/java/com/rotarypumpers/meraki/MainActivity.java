@@ -32,39 +32,46 @@ public final class MainActivity extends Activity {
 
     private final Handler recoveryHandler=new Handler(Looper.getMainLooper());
     private final ConnectionRecovery recovery=new ConnectionRecovery();
+    private static final String WAKING_MACHINE = "Waking your machine…";
+    // Owned by the recording worker. Keep the last observed run across reconnects.
+    private CleaningState cleaningState = new CleaningState();
+    private String cleaningMachinePin;
     private boolean connectionRequested,retryPending; private int connectionGeneration;
     private void cancelRecovery(){connectionRequested=false;retryPending=false;connectionGeneration++;recoveryHandler.removeCallbacksAndMessages(null);}
 
     private InlineReminderView recordAnimation;
     private TextView waterWarning;
-    private String workflowReminder="";private boolean foreground,lastWaterLow;private long waterReceivedAt;
+    private String workflowReminder="";private boolean foreground,lastWaterLow,lastTankMissing;private long waterReceivedAt;
     private final Handler waterHandler=new Handler(Looper.getMainLooper());
     private final Runnable waterRefresh=new Runnable(){public void run(){renderWater();if(foreground)waterHandler.postDelayed(this,1000);}};
     private void renderWater(){
         refreshCompact();
         if(waterWarning==null)return;
-        waterWarning.setVisibility(lastWaterLow?View.VISIBLE:View.GONE);
-        if(!lastWaterLow)return;
+        waterWarning.setVisibility(lastWaterLow||lastTankMissing?View.VISIBLE:View.GONE);
+        if(!lastWaterLow&&!lastTankMissing)return;
         boolean fresh=running.get()&&foreground&&waterReceivedAt>0&&SystemClock.elapsedRealtime()-waterReceivedAt<3000;
-        String label=fresh?"Water low\nRefill tank":"Water low\nLast seen";
+        String label=lastTankMissing
+            ? (fresh?"Water tank removed\nReseat tank":"Water tank removed\nLast seen")
+            : (fresh?"Water low\nRefill tank":"Water low\nLast seen");
         waterWarning.setText(label);
-        waterWarning.setTextColor(fresh?0xff75d4ff:MUTED);
+        waterWarning.setTextColor(fresh?0xff2e7a52:MUTED);
         waterWarning.setContentDescription(label.replace('\n',' '));
     }
     private UsageTotals usage;
+    private MaintenanceStore maintenance;
     private RecipeStore recipes; private JSONObject selectedRecipe; private int journalLimit=30;
-    private String journalQuery="",recipeQuery="";private int currentPage=0;private int journalFilter=0;private boolean journalOldest=false;
+    private String journalQuery="",recipeQuery="";private int currentPage=0;private int journalFilter=0;private int journalScrollY=0;private boolean journalOldest=false;
     private final AtomicBoolean syncing=new AtomicBoolean(); private volatile boolean cancelSync;
     private final Map<String,JSONObject> captures=new HashMap<>();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();private final AtomicBoolean running=new AtomicBoolean(),busy=new AtomicBoolean();private volatile SecureRecorderTransport secureConnection;private JsonStore store;private volatile JSONArray shots=new JSONArray(),live=new JSONArray();private LinearLayout body;private TextView status,weight,scaleLabel,detail,workflowStatus,lastResult;private EditText ip;private Button connect,stop;private ShotChart chart;private String log;private Typeface face,serifFace;private static final int BG=CompanionPalette.BACKGROUND,FG=CompanionPalette.TEXT,MUTED=CompanionPalette.MUTED,GOLD=CompanionPalette.ACCENT;
-    public void onCreate(Bundle saved){super.onCreate(saved);face=getResources().getFont(R.font.space_grotesk);serifFace=Typeface.createFromAsset(getAssets(),"detail-serif-bold.ttf");store=new JsonStore(getFilesDir());usage=new UsageTotals(getFilesDir());recipes=new RecipeStore(getFilesDir());try{String selected=getPreferences(0).getString("selected_recipe","");JSONArray savedRecipes=recipes.load();for(int i=0;i<savedRecipes.length();i++)if(selected.equals(savedRecipes.getJSONObject(i).optString("id")))selectedRecipe=savedRecipes.getJSONObject(i);}catch(Exception e){toast("Recipes could not be read; original file retained");}try{shots=store.load();if(CaptureColors.upgrade(shots))store.save(shots);}catch(Exception e){toast("Journal could not be read; original file retained");}try{usage.backfill(shots,new File(getFilesDir(),"grinder-events.jsonl"));}catch(Exception e){toast("Usage totals unavailable: "+e.getMessage());}show(false);visualizer().callback(getIntent());}
+    public void onCreate(Bundle saved){super.onCreate(saved);if(saved!=null)pendingShotExport=saved.getStringArrayList("pending_shot_export");face=getResources().getFont(R.font.space_grotesk);serifFace=Typeface.createFromAsset(getAssets(),"detail-serif-bold.ttf");store=new JsonStore(getFilesDir());usage=new UsageTotals(getFilesDir());maintenance=new MaintenanceStore(getFilesDir());recipes=new RecipeStore(getFilesDir());try{String selected=getPreferences(0).getString("selected_recipe","");JSONArray savedRecipes=recipes.load();for(int i=0;i<savedRecipes.length();i++)if(selected.equals(savedRecipes.getJSONObject(i).optString("id")))selectedRecipe=savedRecipes.getJSONObject(i);}catch(Exception e){toast("Recipes could not be read; original file retained");}try{shots=store.load();if(CaptureColors.upgrade(shots))store.save(shots);}catch(Exception e){toast("Journal could not be read; original file retained");}try{usage.backfill(shots,new File(getFilesDir(),"grinder-events.jsonl"));}catch(Exception e){toast("Usage totals unavailable: "+e.getMessage());}show(false);visualizer().callback(getIntent());}
     private String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException e){return "Version unavailable";}}
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
     private TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTypeface(face);v.setTextColor(color);v.setPadding(0,dp(7),0,dp(7));return v;}
     private Button button(String s,Runnable action){
-        Button b=new Button(this);b.setText(s);b.setTypeface(face);b.setTextSize(14);b.setAllCaps(false);b.setSingleLine(true);b.setHorizontallyScrolling(false);b.setGravity(Gravity.CENTER);b.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{0xff929b95,GOLD}));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(12),dp(8),dp(12),dp(8));
+        Button b=new Button(this);b.setText(s);b.setTypeface(face);b.setTextSize(14);b.setAllCaps(false);b.setSingleLine(true);b.setHorizontallyScrolling(false);b.setGravity(Gravity.CENTER);b.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{0xff7a8980,GOLD}));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(12),dp(8),dp(12),dp(8));
         GradientDrawable shape=new GradientDrawable();shape.setColor(CompanionPalette.SURFACE);shape.setCornerRadius(dp(10));shape.setStroke(dp(1),CompanionPalette.LINE);
-        b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44efb48d),shape,null));
+        b.setBackgroundTintList(null);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x332e7d55),shape,null));
         b.setOnClickListener(v->{if(!blockDuringRecipe())action.run();});return b;
     }
     private void actions(LinearLayout parent,Button... buttons){
@@ -80,6 +87,13 @@ public final class MainActivity extends Activity {
     }
     private void importJournal(){if(busy.get()){toast("Disconnect before importing");return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,1);}
     private static final int EXPORT_RECENT_SHOTS = 6;
+    private static final int EXPORT_CHOSEN_SHOTS = 7;
+    private ArrayList<String> pendingShotExport;
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putStringArrayList("pending_shot_export", pendingShotExport);
+    }
     private static final int RECENT_EXPORT_LIMIT = 10;
 
     private void exportJournal() {
@@ -89,7 +103,8 @@ public final class MainActivity extends Activity {
         }
         LightDialogs.builder(this)
             .setTitle("Export journal")
-            .setItems(new String[]{"Last 10 shots", "Full journal backup"}, (dialog, choice) -> {
+            .setItems(new String[]{"Last 10 shots", "Choose shots…", "Full journal backup"}, (dialog, choice) -> {
+                if (choice == 1) { chooseShotsToExport(); return; }
                 boolean recent = choice == 0;
                 if (recent && JournalBrowse.select(shots, "", 0, false).length() == 0) {
                     toast("No saved shots to export");
@@ -112,14 +127,104 @@ public final class MainActivity extends Activity {
         for (int index = 0; index < count; index++) {
             recent.put(ordered.getJSONObject(index));
         }
+        writeShotExport(destination, recent);
+    }
+
+    private void chooseShotsToExport() {
+        List<JSONObject> ordered = new ArrayList<>();
+        JSONArray current = shots;
+        for (int i = 0; i < current.length(); i++) {
+            JSONObject shot = current.optJSONObject(i);
+            if (shot != null) ordered.add(shot);
+        }
+        if (ordered.isEmpty()) {
+            toast("No saved shots to export");
+            return;
+        }
+        ordered.sort(Comparator.comparing((JSONObject shot) -> Instant.parse(shot.optString("start_utc"))).reversed());
+        String[] labels = new String[ordered.size()];
+        boolean[] checked = new boolean[ordered.size()];
+        for (int i = 0; i < ordered.size(); i++) {
+            JSONObject shot = ordered.get(i);
+            labels[i] = JournalBrowse.name(shot) + "\n" + JournalBrowse.localTime(shot.optString("start_utc"));
+        }
+        AlertDialog dialog = LightDialogs.builder(this).setTitle("Choose shots to export")
+            .setMultiChoiceItems(labels, checked, (choiceDialog, index, selected) -> {
+                checked[index] = selected;
+                boolean any = false;
+                for (boolean ticked : checked) any |= ticked;
+                ((AlertDialog) choiceDialog).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(any);
+            })
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Export", (choiceDialog, which) -> {
+                ArrayList<String> ids = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) {
+                    if (checked[i]) ids.add(ordered.get(i).optString("start_utc"));
+                }
+                requestShotExport(ids, "meraki-chosen-shots.json");
+            }).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+    }
+
+    private void requestShotExport(ArrayList<String> ids, String filename) {
+        if (busy.get()) { toast("Disconnect before exporting"); return; }
+        pendingShotExport = ids;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, filename);
+        startActivityForResult(intent, EXPORT_CHOSEN_SHOTS);
+    }
+
+    private void writeChosenShots(android.net.Uri destination, List<String> ids) throws Exception {
+        if (ids == null || ids.isEmpty()) throw new IOException("Choose shots again");
+        Map<String, JSONObject> saved = new HashMap<>();
+        JSONArray current = shots;
+        for (int i = 0; i < current.length(); i++) {
+            JSONObject shot = current.getJSONObject(i);
+            saved.put(shot.getString("start_utc"), shot);
+        }
+        JSONArray chosen = new JSONArray();
+        for (String id : ids) {
+            JSONObject shot = saved.get(id);
+            if (shot == null) throw new IOException("A selected shot is no longer available");
+            chosen.put(shot);
+        }
+        writeShotExport(destination, chosen);
+    }
+
+    private void writeShotExport(android.net.Uri destination, JSONArray selected) throws Exception {
         try (OutputStream out = getContentResolver().openOutputStream(destination)) {
             if (out == null) throw new IOException("Cannot open destination");
-            out.write(recent.toString(2).getBytes(StandardCharsets.UTF_8));
+            out.write(selected.toString(2).getBytes(StandardCharsets.UTF_8));
         }
+        int count = selected.length();
         toast(count == 1 ? "1 shot exported" : count + " shots exported");
     }
 
-    private void toolsMenu(){LightDialogs.builder(this).setTitle("Companion").setItems(new String[]{"Help","Quick machine adjustments…","Machine connection","Visualizer","Journal & app tools"},(d,w)->{if(w==0)recordHelp();else if(w==1)recordQuickControls();else if(w==2)machineConnectionSettings();else if(w==3)visualizer().settings();else toolsLibraryMenu();}).show();}
+    private void toolsMenu(){LightDialogs.builder(this).setTitle("Companion").setItems(new String[]{"Help","Quick machine adjustments…","Machine connection","Visualizer","Updates","Journal & app tools"},(d,w)->{if(w==0)recordHelp();else if(w==1)recordQuickControls();else if(w==2)machineConnectionSettings();else if(w==3)visualizer().settings();else if(w==4)updatesDialog();else toolsLibraryMenu();}).show();}
+    private static String companionStatusLabel(String status){switch(status){case "supported":return "Works with Companion";case "testing":return "Companion: testing";case "not_supported":return "Companion: not yet";default:return "Companion: not checked yet";}}
+    /** Companion menu → Updates: latest Meraki version and Companion app release, from rotarypumpers.com. */
+    private void updatesDialog(){
+        UpdateNotice.Status s=UpdateNotices.cached(this);String mine=UpdateNotices.installedVersion(this);String machine=UpdateNotices.prefs(this).getString("machine_build","");
+        StringBuilder b=new StringBuilder();
+        if(s==null)b.append("No update information yet. Tap Check now.");
+        else{
+            b.append("Meraki display: ").append(s.build).append("\n").append(companionStatusLabel(s.companionStatus)).append("\n").append(s.note);
+            if(!machine.isEmpty())b.append("\nYour machine: ").append(machine);
+            b.append("\n\nCompanion app: ").append(mine.isEmpty()?"unknown":mine);
+            if(UpdateNotice.appUpdateAvailable(s,mine))b.append("\nNew: ").append(s.appLabel).append(s.appNote.isEmpty()?"":" · "+s.appNote);
+            else if(!s.appRelease.isEmpty())b.append("\nYou have the latest release.");
+        }
+        boolean on=UpdateNotices.enabled(this);
+        AlertDialog.Builder dlg=LightDialogs.builder(this).setTitle("Updates").setMessage(b.toString())
+            .setNeutralButton(on?"Turn notices off":"Turn notices on",(x,y)->{UpdateNotices.setEnabled(this,!on);toast(on?"Update notices off":"Update notices on");})
+            .setNegativeButton("Check now",(x,y)->new Thread(()->{try{UpdateNotices.check(this);runOnUiThread(this::updatesDialog);}catch(Exception e){toast("Couldn't reach rotarypumpers.com");}},"update-check").start());
+        if(s!=null&&UpdateNotice.appUpdateAvailable(s,mine)){final String url=s.appUrl;dlg.setPositiveButton("Download",(x,y)->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)));}catch(Exception e){toast("No browser available");}});}
+        else if(s!=null&&!s.statusUrl.isEmpty()){final String url=s.statusUrl;dlg.setPositiveButton("Details",(x,y)->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)));}catch(Exception e){toast("No browser available");}});}
+        else dlg.setPositiveButton("Close",null);
+        dlg.show();
+    }
     private void thingMenu(){
         String saved=getPreferences(0).getString("thing_pair","");
         if(saved.isEmpty()){scanThing();return;}
@@ -157,34 +262,36 @@ public final class MainActivity extends Activity {
     }
     private void toolsLibraryMenu(){
         LightDialogs.builder(this).setTitle("Journal & app tools").setItems(new String[]{"Forum connection","Last sync details","Export journal","Import JSON / backup","Export recording logs","Load bundled recordings","App notes","Record animations","Machine connection","Visualizer","Sync with MerakiThing"},(d,which)->{
-            switch(which){case 10:thingMenu();break;case 9:visualizer().settings();break;case 8:machineConnectionSettings();break;case 7:cupReminderSettings();break;case 0:forumSettings();break;case 1:LightDialogs.builder(this).setTitle("Last forum sync").setMessage(getPreferences(0).getString("last_forum_sync","No sync yet.")).setPositiveButton("Close",null).show();break;case 2:exportJournal();break;case 3:importJournal();break;case 4:exportLogs();break;case 5:LightDialogs.builder(this).setTitle("Example recordings").setMessage("No example recordings are included in this build. Your own saved shots appear under Shots.").setPositiveButton("Close",null).show();break;case 6:LightDialogs.builder(this).setTitle("Meraki Companion · "+appVersion()).setMessage("Cup flow is calculated from recorded scale weight with a shared two-second smoothing method for charts and Visualizer. First detected drip is a scale-based estimate. Pressure settings are not pressure measurements. Electrical readings remain in Diagnostics.\n\nGrinder records follow the motor-command state and grinder scale. A preceding grind is associated by timing, not proof of which grounds were used. No cup-presence trigger is assumed.\n\nDose, yield and brew temperature reflect selected targets; measured output may vary.\n\nARM recorder: 500 ms snapshots of the display cache, streamed and saved on this phone. No recording files are kept on the machine. The recorder stops if acknowledgements cease for fifteen seconds. Each session is limited to two hours. A fixed 64-sample RAM buffer tolerates brief delivery stalls. Record animations are off by default. Enable dose cup, brew cup or steam separately in Record animations. They appear subtly behind the graph while the relevant machine state or workflow reminder is active. Water-low alerts take priority. Live weight is labeled Grinder scale during grinding and Brew scale otherwise. Ready does not mean the displayed scale has just been tared. Water low reflects the machine warning; a stale warning is marked Last seen. Network interruption or acknowledgement timeout closes the current session and retries up to six times in Secure Link mode (three in legacy mode) while the app stays visible. Wake the machine if asleep; connection failures alone do not identify sleep. The retry budget does not reset after a brief reconnection. Each retry verifies the machine again and starts a separate session. Missing shot data is not reconstructed. Disconnect or leaving the app cancels retries. Other recording errors require manual reconnection. Recent raw session logs are limited to about 100 MB; saved shots are not automatically removed.\n\nSecure Link beta: Tools > Machine connection pairs an already-running local listener. Recording uses certificate-pinned TLS and a secret key; there is no automatic fallback to Telnet. Pairing credentials are encrypted with Android Keystore and excluded from journal exports. Machine screenshots are unavailable in Secure Link mode; shot charts and replay remain available. Secure Link 0.2.0 supports verified automatic startup after installation. Initial installation and pairing still require setup. Telnet on the machine remains enabled until separately retired.\n\nRecording observes machine state. Manual temperature, yield and target-dose updates preserve the other settings. Use recipe applies all three targets sequentially, then its Home color and name. Home appearance can also be changed separately and retained across navigation and restart. An uncertain step stops the recipe; remaining steps do not run automatically. Keep the app visible during updates. None of these actions starts grinding or brewing. Journal entries are stored on this phone. Forum sync is manual; deleting a phone entry does not delete the forum copy. Short brew events under 15 seconds are shown under Shots > Filter > Short events and excluded from usage totals and cup-flow comparisons. Usage totals count observed brew events of at least 15 seconds and measured grinds of at least 5 g; they are not machine lifetime counters. Totals survive journal deletion and are included in journal backups. Cup flow is a two-second smoothed change in scale weight, not pump flow. Average cup flow uses weight at brew stop divided by brew duration; later drips are excluded. Favourite comparisons require the same recipe ID, machine settings and pre-infusion settings, with complete ungapped recordings. Typical range means the middle 50% of at least four references. No grinder-adjustment instruction is inferred from flow alone.").setPositiveButton("Close",null).show();break;}
+            switch(which){case 10:thingMenu();break;case 9:visualizer().settings();break;case 8:machineConnectionSettings();break;case 7:cupReminderSettings();break;case 0:forumSettings();break;case 1:LightDialogs.builder(this).setTitle("Last forum sync").setMessage(getPreferences(0).getString("last_forum_sync","No sync yet.")).setPositiveButton("Close",null).show();break;case 2:exportJournal();break;case 3:importJournal();break;case 4:exportLogs();break;case 5:LightDialogs.builder(this).setTitle("Example recordings").setMessage("No example recordings are included in this build. Your own saved shots appear under Shots.").setPositiveButton("Close",null).show();break;case 6:AppNotes.show(this,appVersion());break;}
         }).show();
     }
     private void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
     private void show(boolean journal){showPage(journal?1:0);}
-    private void showPage(int page){closeDetailPage();currentPage=page;boolean journal=page==1;
+    private void showPage(int page){closeDetailPage();final int restoreJournalY=journalScrollY;currentPage=page;boolean journal=page==1;
         LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(BG);
         shell.setOnApplyWindowInsetsListener((v,insets)->{shell.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(16),dp(10),dp(16),dp(20));scroll.addView(body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(shell);
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView heading=text(page==1?"Your shots":page==2?"Recipes":"Record",22,FG);heading.setTypeface(serifFace);header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));Button gear=button("⋯",this::toolsMenu);gear.setContentDescription("App tools and settings");gear.setBackgroundColor(Color.TRANSPARENT);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(header);if(page==0&&getResources().getConfiguration().screenHeightDp<500){header.setVisibility(View.GONE);body.setPadding(dp(12),0,dp(12),dp(12));}
-        LinearLayout nav=new LinearLayout(this);GradientDrawable navBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202522,CompanionPalette.CARD});navBg.setCornerRadius(dp(11));navBg.setStroke(dp(1),CompanionPalette.LINE);nav.setBackground(navBg);
-        String[] labels={"Record","Shots","Recipes"};int[] icons={R.drawable.nav_record,R.drawable.nav_cup,R.drawable.nav_book};Runnable[] callbacks={()->show(false),()->show(true),this::showRecipes};
-        for(int n=0;n<labels.length;n++){Button tab=button(labels[n],callbacks[n]);tab.setTextSize(12);tab.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);tab.setPadding(dp(2),dp(5),dp(2),dp(5));tab.setCompoundDrawablePadding(dp(3));android.graphics.drawable.Drawable icon=getDrawable(icons[n]);icon.setBounds(0,0,dp(20),dp(20));icon.setTint(n==page?GOLD:MUTED);if(getResources().getConfiguration().screenHeightDp<500)tab.setCompoundDrawables(icon,null,null,null);else tab.setCompoundDrawables(null,icon,null,null);tab.setTextColor(n==page?GOLD:MUTED);GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(10));bg.setColor(n==page?0xff303b33:Color.TRANSPARENT);tab.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44efb48d),bg,null));nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));}shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setOnScrollChangeListener((View v,int x,int y,int oldX,int oldY)->{if(page==1)journalScrollY=y;});body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(16),dp(10),dp(16),dp(20));scroll.addView(body);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(shell);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView heading=text(page==1?"Your shots":page==2?"Recipes":page==4?"Care":"Record",22,FG);heading.setTypeface(serifFace);header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));Button gear=button("⋯",this::toolsMenu);gear.setContentDescription("App tools and settings");gear.setBackgroundColor(Color.TRANSPARENT);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(header);if(page==0&&getResources().getConfiguration().screenHeightDp<500){header.setVisibility(View.GONE);body.setPadding(dp(12),0,dp(12),dp(12));}
+        LinearLayout nav=new LinearLayout(this);GradientDrawable navBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xfff6f8f6,CompanionPalette.CARD});navBg.setCornerRadius(dp(11));navBg.setStroke(dp(1),CompanionPalette.LINE);nav.setBackground(navBg);
+        String[] labels={"Record","Shots","Recipes","Care"};int[] pages={0,1,2,4};int[] icons={R.drawable.nav_record,R.drawable.nav_cup,R.drawable.nav_book,R.drawable.nav_tools};Runnable[] callbacks={()->show(false),()->show(true),this::showRecipes,()->showMaintenance()};
+        for(int n=0;n<labels.length;n++){final int targetPage=pages[n];Button tab=button(labels[n],callbacks[n]);tab.setTextSize(12);tab.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);tab.setPadding(dp(2),dp(5),dp(2),dp(5));tab.setCompoundDrawablePadding(dp(3));android.graphics.drawable.Drawable icon=getDrawable(icons[n]);icon.setBounds(0,0,dp(20),dp(20));icon.setTint(targetPage==page?GOLD:MUTED);if(getResources().getConfiguration().screenHeightDp<500)tab.setCompoundDrawables(icon,null,null,null);else tab.setCompoundDrawables(null,icon,null,null);tab.setTextColor(targetPage==page?GOLD:MUTED);GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(10));bg.setColor(targetPage==page?0xffe7f2eb:Color.TRANSPARENT);tab.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x332e7d55),bg,null));nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));}shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         if(page==2||page==3)return;
-        if(journal){journal();return;}
+        if(journal){journal();scroll.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener(){@Override public void onGlobalLayout(){if(scroll.getViewTreeObserver().isAlive())scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);scroll.scrollTo(0,restoreJournalY);}});return;}
+        if(page==4){new MaintenancePage(this,maintenance,usage,this::showMaintenance).show(body);return;}
         compactRecord();
     }
+    private void showMaintenance(){if(blockDuringRecipe())return;showPage(4);}
     private TextView preInfusionLabel,shotTimer,recordTarget,recordFlow,recordMatch,recordRecipeName;private Button recipeApplyButton,recordChange;private LinearLayout recordMini,recordHero;private GradientDrawable recordHeroBackground;private ProgressBar recordProgress;
     private Sample recordSample;private Recorder.State recordState=Recorder.State.WAITING;private long recordSampleAt;private Double recordDisplayWeight;private String recordDisplayLabel="Brew scale",recordDisplayMessage="",recordConnectionMessage="",recordReferenceKey="";private double recordStart=Double.NaN,recordGrindElapsed=Double.NaN;private JSONObject recordStoppedShot;
     private final RecordActionGate recordAction=new RecordActionGate();
     private boolean recordFresh(){return RecordPresentation.fresh(running.get(),foreground,recordSampleAt,SystemClock.elapsedRealtime());}
     private void compactRecord(){
         boolean landscape=getResources().getConfiguration().screenHeightDp<500;
-        LinearLayout connectionRow=new LinearLayout(this);connectionRow.setGravity(Gravity.CENTER_VERTICAL);status=text("Machine offline",12,0xffef9786);connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connect=button("Connect",this::startRecording);greenButton(connect);stop=button("Disconnect",this::disconnect);redButton(stop);stop.setPadding(0,0,0,0);connectionRow.addView(connect,new LinearLayout.LayoutParams(dp(108),dp(48)));connectionRow.addView(stop,new LinearLayout.LayoutParams(dp(108),dp(48)));if(landscape){Button menu=button("⋯",this::toolsMenu);menu.setContentDescription("App tools and settings");menu.setBackgroundColor(Color.TRANSPARENT);connectionRow.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));}body.addView(connectionRow);
+        LinearLayout connectionRow=new LinearLayout(this);connectionRow.setGravity(Gravity.CENTER_VERTICAL);status=text("Machine offline",12,0xffb6524b);connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connect=button("Connect",this::startRecording);greenButton(connect);stop=button("Disconnect",this::disconnect);redButton(stop);stop.setPadding(0,0,0,0);connectionRow.addView(connect,new LinearLayout.LayoutParams(dp(108),dp(48)));connectionRow.addView(stop,new LinearLayout.LayoutParams(dp(108),dp(48)));if(landscape){Button menu=button("⋯",this::toolsMenu);menu.setContentDescription("App tools and settings");menu.setBackgroundColor(Color.TRANSPARENT);connectionRow.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));}body.addView(connectionRow);
         ip=new EditText(this);ip.setText(getPreferences(0).getString("host",""));
         LinearLayout hero=insightCard(body);recordHero=hero;recordHeroBackground=(GradientDrawable)hero.getBackground();if(landscape){hero.setOrientation(0);hero.setPadding(dp(8),dp(6),dp(8),dp(6));}LinearLayout numbers=new LinearLayout(this);numbers.setOrientation(1);if(landscape)hero.addView(numbers,new LinearLayout.LayoutParams(dp(156),-2));else hero.addView(numbers);
         scaleLabel=text("Brew scale",11,MUTED);scaleLabel.setPadding(0,0,0,0);numbers.addView(scaleLabel);LinearLayout reading=new LinearLayout(this);reading.setGravity(Gravity.CENTER_VERTICAL);weight=text("— g",landscape?30:40,FG);weight.setTypeface(serifFace);weight.setSingleLine();weight.setAutoSizeTextTypeUniformWithConfiguration(24,landscape?32:44,1,android.util.TypedValue.COMPLEX_UNIT_SP);reading.addView(weight,new LinearLayout.LayoutParams(0,dp(landscape?40:58),1));shotTimer=text("— s",landscape?23:28,FG);shotTimer.setTypeface(serifFace);shotTimer.setGravity(Gravity.RIGHT);shotTimer.setSingleLine();if(landscape){weight.setPadding(0,0,0,0);shotTimer.setPadding(0,0,0,0);}reading.addView(shotTimer,new LinearLayout.LayoutParams(dp(104),dp(58)));if(landscape){reading.removeView(shotTimer);numbers.addView(reading);numbers.addView(shotTimer,new LinearLayout.LayoutParams(-1,dp(34)));}else numbers.addView(reading);
-        recordTarget=text("Recipe target —",11,MUTED);recordTarget.setPadding(0,0,0,dp(3));numbers.addView(recordTarget);recordProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);recordProgress.setMax(1000);recordProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb59de8));numbers.addView(recordProgress,new LinearLayout.LayoutParams(-1,dp(5)));
+        recordTarget=text("Recipe target —",11,MUTED);recordTarget.setPadding(0,0,0,dp(3));numbers.addView(recordTarget);recordProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);recordProgress.setMax(1000);recordProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff2e7a52));numbers.addView(recordProgress,new LinearLayout.LayoutParams(-1,dp(5)));
         graphArea=new LinearLayout(this);graphArea.setOrientation(1);chart=new RecordChart(this);recordReferenceKey="";((RecordChart)chart).start(recordStart);if(recordStoppedShot!=null)chart.shot(recordStoppedShot);else chart.data(live);FrameLayout graphLayers=new FrameLayout(this);recordAnimation=new InlineReminderView(this);recordAnimation.setAlpha(.16f);recordAnimation.setClickable(false);recordAnimation.setFocusable(false);FrameLayout.LayoutParams animationBox=new FrameLayout.LayoutParams(dp(landscape?108:154),dp(landscape?108:154),Gravity.CENTER);graphLayers.addView(recordAnimation,animationBox);graphLayers.addView(chart,new FrameLayout.LayoutParams(-1,-1));graphArea.addView(graphLayers,new LinearLayout.LayoutParams(-1,dp(landscape?148:206)));if(landscape)hero.addView(graphArea,new LinearLayout.LayoutParams(0,-2,1));else hero.addView(graphArea);
         recordFlow=text("Cup flow — g/s",11,MUTED);recordFlow.setPadding(0,dp(3),0,dp(2));numbers.addView(recordFlow);workflowStatus=text("Connect before grinding or brewing",11,MUTED);workflowStatus.setMaxLines(3);workflowStatus.setPadding(0,dp(3),0,0);if(landscape){numbers.addView(workflowStatus);workflowStatus.setVisibility(View.GONE);}else hero.addView(workflowStatus);
         LinearLayout recipeCard=insightCard(body);recordMini=new LinearLayout(this);recordMini.setOrientation(1);
@@ -193,7 +300,7 @@ public final class MainActivity extends Activity {
         LinearLayout recipeFooter=new LinearLayout(this);recipeFooter.setGravity(Gravity.CENTER_VERTICAL);recordMatch=text("",11,MUTED);LinearLayout matchSpace=new LinearLayout(this);matchSpace.addView(recordMatch,new LinearLayout.LayoutParams(-1,-2));recipeFooter.addView(matchSpace,new LinearLayout.LayoutParams(0,-2,1));recordChange=button("Change",()->recordPauseFor(this::showRecipes,false));recordChange.setBackgroundColor(Color.TRANSPARENT);recordChange.setPadding(0,0,0,0);recipeFooter.addView(recordChange,new LinearLayout.LayoutParams(dp(76),dp(48)));recipeCard.addView(recipeFooter,new LinearLayout.LayoutParams(-1,-2));
         recipeApplyButton=button("Apply recipe",()->recordPauseFor(()->requestRecipeControls(selectedRecipe),true));greenButton(recipeApplyButton);recipeCard.addView(recipeApplyButton,new LinearLayout.LayoutParams(-1,dp(48)));
         // Existing pending-result controls remain reachable; old success receipts are not live status.
-        temperatureLabel=new TextView(this);yieldLabel=new TextView(this);doseLabel=new TextView(this);temperatureWarning=text("",11,0xffe8bb7c);temperatureWarning.setOnClickListener(v->checkTemperatureResult());recipeCard.addView(temperatureWarning);yieldWarning=text("",11,0xffe8bb7c);yieldWarning.setOnClickListener(v->checkYieldResult());recipeCard.addView(yieldWarning);doseWarning=text("",11,0xffe8bb7c);doseWarning.setOnClickListener(v->checkDoseResult());recipeCard.addView(doseWarning);recipeControlWarning=text("",11,0xffe8bb7c);recipeControlWarning.setOnClickListener(v->checkRecipeResult());recipeCard.addView(recipeControlWarning);preInfusionLabel=new TextView(this);homeAppearanceNote=new TextView(this);detail=new TextView(this);updateTemperatureDisplay();updateYieldDisplay();updateDoseDisplay();updateRecipeControlDisplay();
+        temperatureLabel=new TextView(this);yieldLabel=new TextView(this);doseLabel=new TextView(this);temperatureWarning=text("",11,0xff966b2b);temperatureWarning.setOnClickListener(v->checkTemperatureResult());recipeCard.addView(temperatureWarning);yieldWarning=text("",11,0xff966b2b);yieldWarning.setOnClickListener(v->checkYieldResult());recipeCard.addView(yieldWarning);doseWarning=text("",11,0xff966b2b);doseWarning.setOnClickListener(v->checkDoseResult());recipeCard.addView(doseWarning);recipeControlWarning=text("",11,0xff966b2b);recipeControlWarning.setOnClickListener(v->checkRecipeResult());recipeCard.addView(recipeControlWarning);preInfusionLabel=new TextView(this);homeAppearanceNote=new TextView(this);detail=new TextView(this);updateTemperatureDisplay();updateYieldDisplay();updateDoseDisplay();updateRecipeControlDisplay();
         waterWarning=text("",12,GOLD);
         body.addView(waterWarning);
         lastResult=text("",12,FG);
@@ -203,7 +310,7 @@ public final class MainActivity extends Activity {
     }
     private View recordThumbnail(JSONObject recipe){ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);try{if(RecipeBackground.mode(recipe).equals("photo")){byte[] b=new RecipeMediaStore(getFilesDir()).read(recipe.optString("record_photo"));android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();o.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeByteArray(b,0,b.length,o);if(o.outWidth>0&&o.outWidth<=1600&&o.outHeight>0&&o.outHeight<=1600){image.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(b,0,b.length));return image;}}}catch(Exception|OutOfMemoryError ignored){}image.setImageResource(R.drawable.nav_cup);image.setImageTintList(android.content.res.ColorStateList.valueOf(GOLD));image.setPadding(dp(8),dp(8),dp(8),dp(8));GradientDrawable color=new GradientDrawable();color.setColor(RecipeBackground.homeColor(recipe));color.setCornerRadius(dp(8));image.setBackground(color);return image;}
     private String recordBagAge(){try{if(selectedRecipe==null)return "";JSONObject bag=new BagStore(getFilesDir()).find(selectedRecipe.optString("bag_id"));if(bag==null)return "";String label=BagTracking.current(bag);return bag.optString("name").equalsIgnoreCase(selectedRecipe.optString("name"))?label.substring(label.indexOf(" · ")+3):label;}catch(Exception e){return "Bag age unavailable";}}
-    private void refreshCompact(){if(currentPage!=0||connect==null||graphArea==null)return;boolean fresh=recordFresh(),active=busy.get()||retryPending,locked=RecordPresentation.locked(recordSample,recordState),adjust=RecordPresentation.canAdjust(fresh,recordSample,recordState);connect.setVisibility(active?View.GONE:View.VISIBLE);stop.setVisibility(active?View.VISIBLE:View.GONE);connect.setEnabled(!active&&!temperatureBusy.get()&&!recordAction.active());stop.setEnabled(active);stop.setText(retryPending?"Cancel":"Disconnect");if(recordAction.waiting())status.setText("Pausing recording…");else if(active&&!running.get())status.setText("Reconnecting…");else if(running.get()&&!fresh)status.setText(recordSample==null?"Connecting · waiting for data":"Connected · delayed data");else if(fresh)status.setText("Connected · "+(GrindWorkflow.grinding(recordSample)?"Grinding":recordState==Recorder.State.RECORDING?"Recording":recordState==Recorder.State.TARING?"Taring":recordState==Recorder.State.SETTLING?"Final drips":recordState==Recorder.State.READY?"Ready":"Waiting"));else status.setText("Machine offline");status.setTextColor(fresh?SAGE:active?0xffe8bb7c:0xffef9786);
+    private void refreshCompact(){if(currentPage!=0||connect==null||graphArea==null)return;boolean fresh=recordFresh(),active=busy.get()||retryPending,locked=RecordPresentation.locked(recordSample,recordState),adjust=RecordPresentation.canAdjust(fresh,recordSample,recordState);connect.setVisibility(active?View.GONE:View.VISIBLE);stop.setVisibility(active?View.VISIBLE:View.GONE);connect.setEnabled(!active&&!temperatureBusy.get()&&!recordAction.active());stop.setEnabled(active);stop.setText(retryPending?"Cancel":"Disconnect");if(recordAction.waiting())status.setText("Pausing recording…");else if(retryPending||(running.get()&&recordSample==null&&recovery.attempts()>0))status.setText(WAKING_MACHINE);else if(running.get()&&!fresh)status.setText(recordSample==null?"Connecting · waiting for data":"Connected · delayed data");else if(fresh)status.setText("Connected · "+(GrindWorkflow.grinding(recordSample)?"Grinding":recordState==Recorder.State.RECORDING?"Recording":recordState==Recorder.State.TARING?"Taring":recordState==Recorder.State.SETTLING?"Final drips":recordState==Recorder.State.READY?"Ready":"Waiting"));else status.setText("Machine offline");status.setTextColor(fresh?SAGE:active?0xff966b2b:0xffb6524b);
         weight.setText(fresh&&recordDisplayWeight!=null?String.format(Locale.US,"%.1f g",recordDisplayWeight):"— g");scaleLabel.setText(fresh?recordDisplayLabel:"Brew scale");
         boolean grinder=fresh&&recordDisplayLabel.toLowerCase(Locale.ROOT).contains("grind");
         double elapsed=Double.NaN;
@@ -214,7 +321,7 @@ public final class MainActivity extends Activity {
         double target=fresh&&recordSample!=null?(grinder?recordSample.registers[4]/10.0:recordSample.registers[23]/10.0):selectedRecipe==null?Double.NaN:selectedRecipe.optDouble("yield_g");recordTarget.setText(Double.isFinite(target)?String.format(Locale.US,(fresh?"Machine ":"Recipe ")+(grinder?"dose":"yield")+" target %.1f g",target):"Choose a recipe target");recordProgress.setProgress(fresh&&recordDisplayWeight!=null&&target>0&&(grinder||recordState==Recorder.State.RECORDING||recordState==Recorder.State.SETTLING)?(int)Math.max(0,Math.min(1000,recordDisplayWeight/target*1000)):0);
         String message=recordAction.waiting()?"Recording is pausing for your settings change":fresh?recordDisplayMessage:running.get()?"Waiting for fresh samples · readouts are held":"Connect before grinding or brewing";if(!fresh&&!recordConnectionMessage.isEmpty()&&!recordAction.waiting())message=recordConnectionMessage;workflowStatus.setText(message);double flow=Double.NaN;if(fresh&&recordState==Recorder.State.RECORDING&&live.length()>0){double[] rates=CupFlow.rates(live,.75);flow=rates[rates.length-1];}recordFlow.setText(Double.isFinite(flow)?String.format(Locale.US,"Cup flow %.2f g/s",flow):"Cup flow — g/s");
         if(chart instanceof RecordChart){RecordChart liveChart=(RecordChart)chart;liveChart.visibleLive(fresh);String key=(selectedRecipe==null?"":selectedRecipe.optString("id"))+"/"+(fresh&&recordSample!=null?RecordPresentation.observed(recordSample)+"/"+recordSample.registers[37]+"/"+Sample.u32(recordSample.preferences,1)+"/"+Sample.u32(recordSample.preferences,5):"offline");if(!key.equals(recordReferenceKey)){recordReferenceKey=key;liveChart.context(selectedRecipe,RecordPresentation.reference(selectedRecipe,fresh?recordSample:null,shots));}}
-        renderRecordAnimation(fresh);if(recordHeroBackground!=null){boolean liveBorder=fresh&&recordState==Recorder.State.RECORDING;recordHeroBackground.setStroke(dp(liveBorder?2:1),liveBorder?0xffb59de8:CompanionPalette.LINE);}boolean pending=pendingRecipe()||pendingTemperature()||pendingYield()||pendingDose()||getPreferences(0).contains("pi_request_id");boolean match=fresh&&RecordPresentation.matches(selectedRecipe,recordSample);recordMatch.setVisibility(fresh?View.VISIBLE:View.GONE);recordMatch.setText(!fresh?"":locked?"Recipe locked · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"):selectedRecipe==null?"No recipe selected":(match?"Observed targets match recipe":"Machine targets differ")+" · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"));recordMatch.setTextColor(fresh&&!locked&&match?SAGE:MUTED);recordMini.setAlpha(locked?.6f:1);recordChange.setEnabled(!temperatureBusy.get()&&!recordAction.active()&&(!active||adjust));recipeApplyButton.setVisibility(selectedRecipe!=null&&adjust&&!match&&!pending?View.VISIBLE:View.GONE);recipeApplyButton.setEnabled(adjust&&!temperatureBusy.get()&&!recordAction.active());temperatureWarning.setVisibility(pendingTemperature()?View.VISIBLE:View.GONE);yieldWarning.setVisibility(pendingYield()?View.VISIBLE:View.GONE);doseWarning.setVisibility(pendingDose()?View.VISIBLE:View.GONE);recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);if(lastResult!=null)lastResult.setVisibility(lastResult.getText().length()==0?View.GONE:View.VISIBLE);
+        renderRecordAnimation(fresh);if(recordHeroBackground!=null){boolean liveBorder=fresh&&recordState==Recorder.State.RECORDING;recordHeroBackground.setStroke(dp(liveBorder?2:1),liveBorder?0xff2e7a52:CompanionPalette.LINE);}boolean pending=pendingRecipe()||pendingTemperature()||pendingYield()||pendingDose()||getPreferences(0).contains("pi_request_id");boolean match=fresh&&RecordPresentation.matches(selectedRecipe,recordSample);recordMatch.setVisibility(fresh?View.VISIBLE:View.GONE);recordMatch.setText(!fresh?"":locked?"Recipe locked · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"):selectedRecipe==null?"No recipe selected":(match?"Observed targets match recipe":"Machine targets differ")+" · pre-infusion "+(recordSample.preferences[0]==1?"on":"off"));recordMatch.setTextColor(fresh&&!locked&&match?SAGE:MUTED);recordMini.setAlpha(locked?.6f:1);recordChange.setEnabled(!temperatureBusy.get()&&!recordAction.active()&&(!active||adjust));recipeApplyButton.setVisibility(selectedRecipe!=null&&adjust&&!match&&!pending?View.VISIBLE:View.GONE);recipeApplyButton.setEnabled(adjust&&!temperatureBusy.get()&&!recordAction.active());temperatureWarning.setVisibility(pendingTemperature()?View.VISIBLE:View.GONE);yieldWarning.setVisibility(pendingYield()?View.VISIBLE:View.GONE);doseWarning.setVisibility(pendingDose()?View.VISIBLE:View.GONE);recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);if(lastResult!=null)lastResult.setVisibility(lastResult.getText().length()==0?View.GONE:View.VISIBLE);
     }
     private void recordPauseFor(Runnable action,boolean resume){if(recordAction.active()||temperatureBusy.get()){toast("Finish the current settings operation first");return;}if(!busy.get()&&!running.get()&&!retryPending){if(resume){toast("Connect to check the machine first");return;}action.run();return;}if(!RecordPresentation.canAdjust(recordFresh(),recordSample,recordState)){toast("Wait until the machine is idle with fresh data");return;}LightDialogs.builder(this).setTitle(resume?"Apply recipe?":"Pause recording?").setMessage(resume?"Recording pauses while the recipe is applied, then reconnects after verification. No coffee starts from Companion.":"Recording pauses for this change. Machine-only adjustments do not edit your saved recipe; reconnect afterward.").setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{if(!RecordPresentation.canAdjust(recordFresh(),recordSample,recordState)){toast("Machine is no longer ready; no change sent");return;}disconnect();recordAction.begin(true,SystemClock.elapsedRealtime(),resume);recordPausePoll(action,resume);}).show();}
     private void recordPausePoll(Runnable action,boolean resume){RecordActionGate.Next next=recordAction.poll(SystemClock.elapsedRealtime(),busy.get(),foreground);if(next==RecordActionGate.Next.WAIT){recoveryHandler.postDelayed(()->recordPausePoll(action,resume),100);return;}if(next==RecordActionGate.Next.CANCEL){toast("Recording pause was cancelled; no settings sent");return;}action.run();if(!resume||!recipeOperation.active())recordAction.complete(false,foreground);refreshCompact();}
@@ -276,8 +383,8 @@ public final class MainActivity extends Activity {
     private void updateDoseDisplay(){if(doseLabel==null||doseWarning==null)return;int raw=getPreferences(0).getInt("dose_last_verified",-1);doseLabel.setText(raw>=10&&raw<=309?String.format(Locale.US,"%.1f g",raw/10.0):"— g");String note=getPreferences(0).getString("dose_note","");doseLabel.setContentDescription(note.isEmpty()?"No dose update recorded":note);boolean warn=pendingDose()||(!note.isEmpty()&&!note.startsWith("Last dose update:"));doseWarning.setVisibility(warn?View.VISIBLE:View.GONE);doseWarning.setText(warn?note+" · Tap to check dose result":"");}
 
     private String fontAsset(String name)throws IOException{try(InputStream in=getAssets().open(name)){return java.util.Base64.getEncoder().encodeToString(readBounded(in,1024*1024));}}
-    private void redButton(Button b){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff3b2420,0xff2b1b18});shape.setCornerRadius(dp(9));shape.setStroke(dp(1),0xffef9786);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ef9786),shape,null));b.setTextColor(0xffef9786);}
-    private void greenButton(Button b){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff28392d,0xff223027});shape.setCornerRadius(dp(9));shape.setStroke(dp(1),CompanionPalette.SAGE);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44a9c397),shape,null));b.setTextColor(0xffd6e8ca);}
+    private void redButton(Button b){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xfffaecea,0xfff3dfdc});shape.setCornerRadius(dp(9));shape.setStroke(dp(1),0xffb6524b);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22b6524b),shape,null));b.setTextColor(0xffb6524b);}
+    private void greenButton(Button b){GradientDrawable shape=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff2e7a52,0xff1f5a3b});shape.setCornerRadius(dp(9));shape.setStroke(dp(1),CompanionPalette.SAGE);b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33a9cdb3),shape,null));b.setTextColor(0xffffffff);}
     private android.webkit.WebView detailWeb;
     private void closeDetailPage(){if(detailWeb!=null){detailWeb.removeJavascriptInterface("Companion");detailWeb.stopLoading();detailWeb.destroy();detailWeb=null;}}
     private JSONObject attributedShot(JSONObject shot){try{return usage.annotated(shot);}catch(Exception e){toast("Brand attribution unavailable; original shot retained");return shot;}}
@@ -292,7 +399,7 @@ public final class MainActivity extends Activity {
             android.webkit.WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setBlockNetworkLoads(true);settings.setJavaScriptCanOpenWindowsAutomatically(false);settings.setSupportMultipleWindows(false);settings.setTextZoom(Math.round(getResources().getConfiguration().fontScale*100));
             web.setWebViewClient(new android.webkit.WebViewClient(){@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest request){return true;}@Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v,String url){return true;}});
             web.addJavascriptInterface(new Object(){
-                @android.webkit.JavascriptInterface public void action(String action){runOnUiThread(()->{if(detailWeb!=web||isFinishing())return;JSONObject shot=currentShot(id,s);switch(action){case "record":show(false);break;case "shots":case "back":show(true);break;case "recipes":showRecipes();break;case "tools":toolsMenu();break;case "replay":openReplay(shot);break;case "compare":chooseComparison(shot);break;case "favourite":if(busy.get()){toast("Disconnect before changing favourites");return;}worker.execute(()->{try{saveFavourite(id);boolean value=currentShot(id,s).optBoolean("favourite");runOnUiThread(()->{if(detailWeb==web)web.evaluateJavascript("window.favoriteSaved("+value+")",null);});}catch(Exception e){toast("Favourite could not be saved");}});break;case "share":visualizer().share(shot);break;case "beanconqueror":sendBeanconqueror(shot);break;case "more":LightDialogs.builder(MainActivity.this).setTitle("Shot options").setItems(new String[]{"Save settings as recipe","Diagnostic graph","Brew screen","Delete this shot","Visualizer","Compare recent shots for this recipe","Send to Beanconqueror","Assign brand…"},(d,w)->{if(w==0)recipeFromShot(shot);else if(w==1)showDiagnostic(shot);else if(w==2){JSONObject capture=shot.optJSONObject("screen_capture");if(capture!=null&&capture.has("png_base64"))showCapture(capture);else toast("No brew-screen capture for this shot");}else if(w==3)confirmDelete(id);else if(w==4)visualizer().share(shot);else if(w==5)compareRecentShots(shot.optJSONObject("recipe"));else if(w==6)sendBeanconqueror(shot);else brandAssignments().shot(shot,()->showShotDetails(shot));}).show();break;default:break;}});}
+                @android.webkit.JavascriptInterface public void action(String action){runOnUiThread(()->{if(detailWeb!=web||isFinishing())return;JSONObject shot=currentShot(id,s);switch(action){case "record":show(false);break;case "shots":case "back":show(true);break;case "recipes":showRecipes();break;case "tools":toolsMenu();break;case "replay":openReplay(shot);break;case "compare":chooseComparison(shot);break;case "favourite":if(busy.get()){toast("Disconnect before changing favourites");return;}worker.execute(()->{try{saveFavourite(id);boolean value=currentShot(id,s).optBoolean("favourite");runOnUiThread(()->{if(detailWeb==web)web.evaluateJavascript("window.favoriteSaved("+value+")",null);});}catch(Exception e){toast("Favourite could not be saved");}});break;case "share":visualizer().share(shot);break;case "beanconqueror":sendBeanconqueror(shot);break;case "export":requestShotExport(new ArrayList<>(Collections.singletonList(id)),"meraki-shot.json");break;case "more":LightDialogs.builder(MainActivity.this).setTitle("Shot options").setItems(new String[]{"Save settings as recipe","Diagnostic graph","Delete this shot","Visualizer","Compare recent shots for this recipe","Beanconqueror","Assign brand…"},(d,w)->{if(w==0)recipeFromShot(shot);else if(w==1)showDiagnostic(shot);else if(w==2)confirmDelete(id);else if(w==3)visualizer().share(shot);else if(w==4)compareRecentShots(shot.optJSONObject("recipe"));else if(w==5)sendBeanconqueror(shot);else brandAssignments().shot(shot,()->showShotDetails(shot));}).show();break;default:break;}});}
                 @android.webkit.JavascriptInterface public void taste(String taste){runOnUiThread(()->{
                     if(detailWeb!=web||isFinishing())return;
                     if(busy.get()||!java.util.Arrays.asList("Sour","Balanced","Bitter","Liked","Sharp","Harsh/dry").contains(taste)){web.evaluateJavascript("window.tasteSaveFailed()",null);toast("Disconnect recording before saving taste");return;}
@@ -308,7 +415,7 @@ public final class MainActivity extends Activity {
 
     private void journal(){
         usageSummary(body);EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(FG);search.setHintTextColor(MUTED);search.setHint("Search coffee, notes or date");search.setText(journalQuery);body.addView(search);
-        actions(body,button(JournalBrowse.FILTERS[journalFilter]+" ▾",this::journalFilters),button(journalOldest?"Oldest ↑":"Newest ↓",()->{journalOldest=!journalOldest;show(true);}),button("⋯",()->LightDialogs.builder(this).setTitle("Journal").setItems(new String[]{"Forum sync","Clear search and filter"},(d,w)->{if(w==0)showForumPanel();else{journalQuery="";journalFilter=0;show(true);}}).show()));
+        actions(body,button(JournalBrowse.FILTERS[journalFilter]+" ▾",this::journalFilters),button(journalOldest?"Oldest ↑":"Newest ↓",()->{journalOldest=!journalOldest;show(true);}),button("⋯",()->LightDialogs.builder(this).setTitle("Journal").setItems(new String[]{"Forum sync","Clear search and filter"},(d,w)->{if(w==0)showForumPanel();else{journalQuery="";journalFilter=0;journalScrollY=0;show(true);}}).show()));
         LinearLayout results=new LinearLayout(this);results.setOrientation(1);body.addView(results);renderJournal(results);watchSearch(search,()->{journalQuery=search.getText().toString().trim();journalLimit=30;renderJournal(results);});
     }
     private void watchSearch(EditText field,Runnable changed){field.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int n){}public void onTextChanged(CharSequence s,int a,int b,int c){changed.run();}public void afterTextChanged(android.text.Editable e){}});}
@@ -317,7 +424,7 @@ public final class MainActivity extends Activity {
         for(int n=0;n<Math.min(visible.length(),journalLimit);n++){JSONObject s=visible.optJSONObject(n);LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(12),dp(4),dp(12),dp(4));GradientDrawable bg=new GradientDrawable();bg.setColor(CompanionPalette.CARD);bg.setCornerRadius(dp(14));bg.setStroke(dp(1),CompanionPalette.LINE);card.setBackground(bg);LinearLayout.LayoutParams margin=new LinearLayout.LayoutParams(-1,-2);margin.topMargin=dp(10);results.addView(card,margin);
             String stamp=JournalBrowse.localTime(s.optString("start_utc"));
             TextView coffeeName=text((s.optBoolean("favourite")?"★ ":"")+JournalBrowse.name(s),16,FG);coffeeName.setMaxLines(2);coffeeName.setEllipsize(android.text.TextUtils.TruncateAt.END);card.addView(coffeeName);
-            card.addView(text(stamp+" · "+JournalBrowse.quality(s),11,JournalBrowse.review(s)?0xffe8bb7c:MUTED));
+            card.addView(text(stamp+" · "+JournalBrowse.quality(s),11,JournalBrowse.review(s)?0xff966b2b:MUTED));
             card.addView(text((s.has("settled_yield_g")?String.format(Locale.US,"%.1f g out",s.optDouble("settled_yield_g")):"Yield unavailable")+" · "+(s.has("duration_estimate_s")?String.format(Locale.US,"%.1f s",s.optDouble("duration_estimate_s")):"Partial capture"),20,FG));
             card.addView(text(JournalBrowse.doseAndRatio(s),12,MUTED));
 
@@ -335,7 +442,7 @@ public final class MainActivity extends Activity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(12),dp(16),dp(12));panel.setBackgroundColor(BG);
         panel.addView(text("Needs review includes incomplete recordings and data gaps. Short events under 15 seconds are kept separately.",12,MUTED));
         AlertDialog dialog=LightDialogs.builder(this).setTitle("Show shots").setView(panel).create();
-        for(int i=0;i<JournalBrowse.FILTERS.length;i++){final int chosen=i;panel.addView(button((i==journalFilter?"✓ ":"")+JournalBrowse.FILTERS[i],()->{journalFilter=chosen;journalLimit=30;dialog.dismiss();show(true);}));}
+        for(int i=0;i<JournalBrowse.FILTERS.length;i++){final int chosen=i;panel.addView(button((i==journalFilter?"✓ ":"")+JournalBrowse.FILTERS[i],()->{journalFilter=chosen;journalLimit=30;journalScrollY=0;dialog.dismiss();show(true);}));}
         panel.addView(button("Cancel",dialog::dismiss));dialog.show();
     }
     private void toggleFavourite(String id){
@@ -372,7 +479,7 @@ public final class MainActivity extends Activity {
         scroll.addView(panel);
         RecentShotChart overlay = new RecentShotChart(this, recent);
         panel.addView(overlay, new LinearLayout.LayoutParams(-1, dp(218)));
-        panel.addView(text("Newest first · Tap a shot to isolate its curve", 12, 0xff59635d));
+        panel.addView(text("Newest first · Tap a shot to isolate its curve", 12, 0xff5b6860));
         for (int index = 0; index < recent.length(); index++) {
             JSONObject shot = recent.optJSONObject(index);
             JSONObject grind = shot.optJSONObject("grind_workflow");
@@ -387,7 +494,7 @@ public final class MainActivity extends Activity {
             String missing = overlay.hasCurve(index) ? "" : " · Curve unavailable";
             TextView row = text((index + 1) + "   " + brewTime + "  ·  " + dose + "\n"
                 + JournalBrowse.localTime(shot.optString("start_utc")) + quality + missing,
-                13, 0xff20261e);
+                13, 0xff16201b);
             android.graphics.drawable.GradientDrawable swatch = new android.graphics.drawable.GradientDrawable();
             swatch.setColor(RecentShotChart.color(index));
             swatch.setCornerRadius(dp(2));
@@ -697,7 +804,7 @@ public final class MainActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(5),0,dp(5));
         TextView name=text(label,14,MUTED);name.setPadding(0,dp(4),dp(12),dp(4));row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         TextView reading=text(value,16,FG);reading.setGravity(Gravity.RIGHT);reading.setPadding(0,dp(4),0,dp(4));row.addView(reading,new LinearLayout.LayoutParams(-2,-2));parent.addView(row);
-        View divider=new View(this);divider.setBackgroundColor(0xffe2e6dc);parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
+        View divider=new View(this);divider.setBackgroundColor(0xffe2e8e3);parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
     }
     private void clearPI(){getPreferences(0).edit().remove("pi_request_id").remove("pi_epoch").remove("pi_host").remove("pi_pin").remove("pi_target").remove("pi_expected").apply();}
     private void setPreinfusion(JSONObject expected,boolean enabled,String readEpoch,SecurePairing pairing){
@@ -753,11 +860,26 @@ public final class MainActivity extends Activity {
     private boolean blockDuringRecipe(){if(!recipeOperation.active())return false;if(recipeOperation.permits(temperatureAllowed)&&foreground)showRecipeProgress();else toast("Recipe is stopping · wait for its result");return true;}
     private void showRecipeProgress(){if(!foreground||!recipeOperation.permits(temperatureAllowed)||isFinishing()||isDestroyed())return;if(recipeProgress==null)recipeProgress=new RecipeProgressDialog(this);recipeProgress.show(getPreferences(0).getString("recipe_control_note","Checking machine settings…"));}
     private void recipeControlNote(String note){getPreferences(0).edit().putString("recipe_control_note",note).apply();runOnUiThread(()->{updateRecipeControlDisplay();if(recipeOperation.active())showRecipeProgress();});}
-    private void updateRecipeControlDisplay(){if(recipeControlWarning==null)return;String note=getPreferences(0).getString("recipe_control_note","");if(pendingRecipe()&&(note.startsWith("Recipe stopped")||note.startsWith("Recipe result uncertain")))note=RecipeResultText.stopped(getPreferences(0).getInt("recipe_completed",0),getPreferences(0).getInt("recipe_total",3),getPreferences(0).getString("recipe_step","setting"),getPreferences(0).getString("recipe_last_step_result",note));recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);recipeControlWarning.setTextColor(0xffe8bb7c);recipeControlWarning.setText((note.isEmpty()?"Recipe result needs checking":note)+(pendingRecipe()?" · Tap to check":""));}
+    private void updateRecipeControlDisplay(){if(recipeControlWarning==null)return;String note=getPreferences(0).getString("recipe_control_note","");if(pendingRecipe()&&(note.startsWith("Recipe stopped")||note.startsWith("Recipe result uncertain")))note=RecipeResultText.stopped(getPreferences(0).getInt("recipe_completed",0),getPreferences(0).getInt("recipe_total",3),getPreferences(0).getString("recipe_step","setting"),getPreferences(0).getString("recipe_last_step_result",note));recipeControlWarning.setVisibility(pendingRecipe()?View.VISIBLE:View.GONE);recipeControlWarning.setTextColor(0xff966b2b);recipeControlWarning.setText((note.isEmpty()?"Recipe result needs checking":note)+(pendingRecipe()?" · Tap to check":""));}
     private RecipePreinfusion.Transport recipePITransport(SecurePairing pairing,String epoch){return new RecipePreinfusion.Transport(){
         public boolean allowed(){return recipeOperation.permits(temperatureAllowed)&&!running.get()&&!retryPending;}
         private JSONObject exchange(JSONObject request)throws Exception{if(!allowed())throw new IOException("App paused or recording connected");try(PreinfusionControlTransport t=new PreinfusionControlTransport(pairing.pin)){piConnection=t;t.connect(pairing.host,9444,pairing.token);JSONObject caps=t.capabilities();if(!caps.optBoolean("preinfusion_navigation_home")||!epoch.equals(caps.getString("epoch"))||!allowed())throw new IOException("Pre-infusion service changed or app paused");return t.exchange(request);}finally{piConnection=null;}}
-        public JSONObject read()throws Exception{JSONObject r=exchange(PreinfusionState.query(UUID.randomUUID().toString(),epoch));if(!r.optString("status").equals("verified")||!r.getJSONObject("preinfusion").optBoolean("saved_match"))throw new IOException("Pre-infusion unavailable");return r.getJSONObject("preinfusion");}
+        public JSONObject read()throws Exception{
+            // Only retry read-only queries while the display and saved settings settle.
+            for(int attempt=0;attempt<4;attempt++){
+                try{
+                    JSONObject r=exchange(PreinfusionState.query(UUID.randomUUID().toString(),epoch));
+                    String status=r.optString("status");
+                    if(status.equals("verified"))return r.getJSONObject("preinfusion");
+                    if(!status.equals("incomplete")&&!status.equals("busy"))break;
+                }catch(PreinfusionControlTransport.SavedSettingsUnconfirmed retryable){
+                    // The response was authenticated but its saved settings are still unconfirmed.
+                }
+                if(attempt<3&&allowed())Thread.sleep(900);
+                else break;
+            }
+            throw new IOException("Pre-infusion unavailable");
+        }
         public JSONObject set(String id,boolean enabled,JSONObject expected)throws Exception{return exchange(PreinfusionState.set(id,epoch,enabled,expected));}
     };}
     private void finishRecipePIJournal()throws IOException{if(!getPreferences(0).edit().remove("recipe_pending").remove("recipe_step").remove("recipe_request_id").remove("pi_request_id").remove("pi_epoch").remove("pi_host").remove("pi_pin").remove("pi_target").remove("pi_expected").putInt("recipe_completed",4).commit())throw new IOException("Cannot save recipe completion");}
@@ -841,7 +963,7 @@ public final class MainActivity extends Activity {
             finally{temperatureConnection=null;yieldConnection=null;doseConnection=null;piConnection=null;temperatureBusy.set(false);}
         });
     }
-    protected void onResume(){super.onResume();foreground=true;temperatureAllowed=true;waterHandler.removeCallbacks(waterRefresh);waterHandler.post(waterRefresh);}
+    protected void onResume(){super.onResume();foreground=true;temperatureAllowed=true;UpdateNotices.onAppOpen(this);waterHandler.removeCallbacks(waterRefresh);waterHandler.post(waterRefresh);}
     protected void onPause(){recordAction.cancel();recipeOperation.interrupt();if(recipeProgress!=null)recipeProgress.dismiss();temperatureAllowed=false;TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();foreground=false;waterHandler.removeCallbacks(waterRefresh);renderWater();if(retryPending)disconnect();dismissCupReminder();if(replay!=null)replay.pause();super.onPause();}
     private void startRecording(){
         if(recordAction.active()){toast("Wait for the settings change to finish");return;}
@@ -861,6 +983,7 @@ public final class MainActivity extends Activity {
             final boolean[] graphFrozen={false};
             final RecordScaleState recordScale=new RecordScaleState();
             final WaterLowState waterState=new WaterLowState();
+            final TankMissingState tankState=new TankMissingState();
             final SteamReminderState steamState=new SteamReminderState();
             final CupReminderState cupState=new CupReminderState();if(recovering)cupState.skipInitialReminder();
             Recorder recorder=new Recorder(new Recorder.Listener(){public void startSkipped(String reason){safeDiagnostic("brew_start_skipped",reason);runOnUiThread(()->{if(lastResult!=null)lastResult.setText(reason+". Recording stays connected for the next shot.");});}public void ground(GrindWorkflow.Result g){try{store.append("grinder-events.jsonl",JsonStore.grind(g));usage.grind(JsonStore.grind(g),recordingBag);recordScale.finished(g.settledDose);}catch(Exception e){throw new RuntimeException("Grind save failed",e);}}public void saved(Recorder.Shot s){try{JSONObject o=JsonStore.shot(s);ShotContext.attach(o,recordingRecipe,recordingBag,java.time.ZoneId.systemDefault());addShot(o);runOnUiThread(()->{if(lastResult!=null)lastResult.setText((ShotInsights.shortEvent(o)?"Short event saved · ":"Saved · ")+ShotAssessment.result(o)+"\n"+ShotAssessment.summary(o));});diagnostic("shot_saved",s.complete?"complete":s.gaps.isEmpty()?"incomplete":"gapped");}catch(Exception e){throw new RuntimeException("Shot save failed",e);}}public void stopped(Recorder.Shot s){graphFrozen[0]=true;try{JSONObject ended=JsonStore.shot(s);runOnUiThread(()->{recordStoppedShot=ended;if(chart!=null)chart.shot(ended);});}catch(Exception e){safeDiagnostic("graph_stop",e.toString());}scheduleCapture(s.samples.get(0).utc);}},0.75);String exit="Disconnected";Throwable failure=null;
@@ -872,18 +995,22 @@ public final class MainActivity extends Activity {
                     throw new IOException("Stored pairing could not be read. Pair Secure Link again in Tools.");
                 }
                 pairing.requireHost(target);
+                if (!pairing.pin.equals(cleaningMachinePin)) {
+                    cleaningState = new CleaningState();
+                    cleaningMachinePin = pairing.pin;
+                }
                 secureConnection = new SecureRecorderTransport(pairing.pin);
                 if (!running.get()) return;
                 secureConnection.connect(target, pairing.port, pairing.token);
                 diagnostic("secure_transport", "certificate verified; awaiting recorder identity");
                 runOnUiThread(() -> {
-                    if (generation == connectionGeneration && running.get()) {
+                    if (generation == connectionGeneration && running.get() && !recovering) {
                         status.setText("VERIFYING SECURE RECORDER");
                     }
                 });
                 final double[] previousUptime={Double.NaN};
                 SecureArmStream.Sink streamSink=new SecureArmStream.Sink(){
-                    public void metadata(JSONObject metadata)throws Exception{metadata.put("transport","paired_tls");store.append(log,metadata);diagnostic("arm_stream_started","500 ms display-cache sampling; acknowledged storage on phone");}
+                    public void metadata(JSONObject metadata)throws Exception{metadata.put("transport","paired_tls");UpdateNotices.machineBuild(MainActivity.this,metadata.optString("display_build"));store.append(log,metadata);diagnostic("arm_stream_started","500 ms display-cache sampling; acknowledged storage on phone");}
                     public void sample(Sample s,JSONObject nativeRow)throws Exception{
                         if(!running.get())throw new IOException("Disconnected");
                         JSONObject raw=JsonStore.sample(s).put("source","arm_display_cache").put("native_seq",nativeRow.getLong("seq")).put("native_read_duration_ns",nativeRow.getLong("read_duration_ns")).put("native_gap_ns",nativeRow.getLong("gap_ns")).put("raw_preferences",nativeRow.getJSONArray("preferences")).put("native_delivery_queue_ns",nativeRow.optLong("delivery_queue_ns",0)).put("previous_phone_delivery_ns",nativeRow.optLong("previous_phone_delivery_ns",0)).put("previous_phone_processing_ns",nativeRow.optLong("previous_phone_processing_ns",0)).put("phone_interarrival_ns",nativeRow.optLong("phone_interarrival_ns",0)).put("previous_ack_wait_ns",nativeRow.optLong("previous_ack_wait_ns",0)).put("water_low",WaterLowState.low(s.registers));
@@ -893,6 +1020,12 @@ public final class MainActivity extends Activity {
                         JSONObject raw=JsonStore.sample(s).put("water_low",WaterLowState.low(s.registers));
                         int waterEvent=waterState.accept(s.registers);
                         if(waterEvent!=0)store.append("diagnostics.jsonl",new JSONObject().put("utc",s.utc).put("event",waterEvent>0?"water_low":"water_low_cleared").put("uptime",s.uptime).put("session",log));
+                        int tankEvent=tankState.accept(s.registers);
+                        if(tankEvent!=0)store.append("diagnostics.jsonl",new JSONObject().put("utc",s.utc)
+                            .put("event",tankEvent>0?"tank_removed":"tank_replaced").put("uptime",s.uptime).put("session",log));
+                        if (cleaningState.accept(s.registers, s.uptime)) {
+                            saveDetectedBackflush("settled");
+                        }
                         final long receivedAt=SystemClock.elapsedRealtime();final long queuedMs=nativeRow.optLong("delivery_queue_ns",0)/1000000;
                     if(Double.isFinite(previousUptime[0])&&s.uptime-previousUptime[0]>0.75){store.append("diagnostics.jsonl",new JSONObject().put("utc",Instant.now().toString()).put("event","sampling_gap").put("before_uptime",previousUptime[0]).put("after_uptime",s.uptime).put("duration_s",s.uptime-previousUptime[0]).put("native_read_duration_ms",nativeRow.getLong("read_duration_ns")/1e6).put("session",log));}
                     Recorder.State before=recorder.state;recorder.accept(s);boolean newShot=recorder.state==Recorder.State.RECORDING&&before!=Recorder.State.RECORDING;if(newShot)graphFrozen[0]=false;final boolean drawLive=!graphFrozen[0]&&s.active&&recorder.state==Recorder.State.RECORDING;final double observedBrewStart=recorder.startTime();
@@ -900,24 +1033,38 @@ public final class MainActivity extends Activity {
                     final RecordScaleState.Display scaleDisplay=recordScale.accept(s,recorder.state,steaming);
                     String state=(GrindWorkflow.grinding(s)?"GRINDING":recorder.state==Recorder.State.TARING?"WAITING FOR TARE":recorder.state.toString())+(recorder.hasGaps()?" · DATA GAP":"");
                     final Recorder.State frameState=recorder.state;
-                    runOnUiThread(()->{if(generation!=connectionGeneration||!running.get())return;lastWaterLow=WaterLowState.low(s.registers);waterReceivedAt=queuedMs>=3000?0:receivedAt;recordSample=s;recordState=frameState;recordSampleAt=Math.max(1,receivedAt-Math.max(0,queuedMs));recordDisplayWeight=scaleDisplay.weight;recordDisplayLabel=scaleDisplay.label;recordDisplayMessage=scaleDisplay.message;recordStart=observedBrewStart;recordGrindElapsed=observedGrindElapsed;if(GrindWorkflow.grinding(s)||s.active||steaming)workflowReminder="";else if(steamPrompt)showCupReminder(CupReminderState.Prompt.STEAM);else if(cupPrompt!=CupReminderState.Prompt.NONE)showCupReminder(cupPrompt);if(newShot){live=new JSONArray();recordStoppedShot=null;if(chart instanceof RecordChart)((RecordChart)chart).start(observedBrewStart);}if(drawLive)live.put(raw);if(live.length()>400){JSONArray tail=new JSONArray();for(int i=live.length()-400;i<live.length();i++)tail.put(live.opt(i));live=tail;}if(detail!=null)detail.setText(RecordPresentation.observed(s));if(preInfusionLabel!=null)preInfusionLabel.setText(PreInfusionDisplay.summary(raw.optJSONObject("preferences")));if(drawLive&&chart!=null)chart.data(live);renderWater();});
+                    runOnUiThread(()->{if(generation!=connectionGeneration||!running.get())return;lastWaterLow=WaterLowState.low(s.registers);lastTankMissing=WaterLowState.tankMissing(s.registers);waterReceivedAt=queuedMs>=3000?0:receivedAt;recordSample=s;recordState=frameState;recordSampleAt=Math.max(1,receivedAt-Math.max(0,queuedMs));recordDisplayWeight=scaleDisplay.weight;recordDisplayLabel=scaleDisplay.label;recordDisplayMessage=scaleDisplay.message;recordStart=observedBrewStart;recordGrindElapsed=observedGrindElapsed;if(GrindWorkflow.grinding(s)||s.active||steaming)workflowReminder="";else if(steamPrompt)showCupReminder(CupReminderState.Prompt.STEAM);else if(cupPrompt!=CupReminderState.Prompt.NONE)showCupReminder(cupPrompt);if(newShot){live=new JSONArray();recordStoppedShot=null;if(chart instanceof RecordChart)((RecordChart)chart).start(observedBrewStart);}if(drawLive)live.put(raw);if(live.length()>400){JSONArray tail=new JSONArray();for(int i=live.length()-400;i<live.length();i++)tail.put(live.opt(i));live=tail;}if(detail!=null)detail.setText(RecordPresentation.observed(s));if(preInfusionLabel!=null)preInfusionLabel.setText(PreInfusionDisplay.summary(raw.optJSONObject("preferences")));if(drawLive&&chart!=null)chart.data(live);renderWater();});
                     }
                 };
                 new SecureArmStream(secureConnection).run(streamSink);
             }catch(Exception e){if(running.get()){failure=e;safeDiagnostic("recording_connection_failure",e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()));exit=ConnectionRecovery.message(e);}else exit="Disconnected";}
-            finally{try{recorder.abort(exit);diagnostic("stopped",exit);}catch(Exception e){failure=new IOException("Could not save the interrupted recording",e);exit+="; saving incomplete record failed";}SecureRecorderTransport secure=secureConnection;if(secure!=null)secure.close();secureConnection=null;running.set(false);busy.set(false);final String message=exit;final Throwable endedFailure=failure;runOnUiThread(()->{
+            finally{
+                if (cleaningState.takePendingRun()) saveDetectedBackflush("recording session ended");
+                try{recorder.abort(exit);diagnostic("stopped",exit);}catch(Exception e){failure=new IOException("Could not save the interrupted recording",e);exit+="; saving incomplete record failed";}SecureRecorderTransport secure=secureConnection;if(secure!=null)secure.close();secureConnection=null;running.set(false);busy.set(false);final String message=exit;final Throwable endedFailure=failure;runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
                 if(generation!=connectionGeneration){if(!busy.get()&&!connectionRequested){show(false);status.setText("Disconnected");}return;}
                 dismissCupReminder();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 int delay=recovery.nextDelaySeconds(endedFailure,connectionRequested,foreground);
                 retryPending=delay>0;if(!retryPending)connectionRequested=false;
-                recordConnectionMessage=message;show(false);status.setText(message+(retryPending?"\nRetry "+recovery.attempts()+"/"+recovery.limit()+" in "+delay+" seconds. Tap Cancel to stop retrying.":endedFailure!=null?"\nAutomatic recovery stopped. Tap Reconnect when ready.":""));
+                recordConnectionMessage=retryPending?message+" Retry "+recovery.attempts()+"/"+recovery.limit()+" in "+delay+" seconds. Tap Cancel to stop retrying.":message;
+                show(false);
+                status.setText(retryPending?WAKING_MACHINE:message+(endedFailure!=null?"\nAutomatic recovery stopped. Tap Reconnect when ready.":""));
                 if(retryPending)recoveryHandler.postDelayed(()->{if(generation==connectionGeneration&&connectionRequested&&foreground&&!busy.get())startRecordingAttempt();},delay*1000L);
             });}
         });
     }
 
     
+    private void saveDetectedBackflush(String reason) {
+        try {
+            maintenance.logDetectedBackflush(1);
+        } catch (Exception error) {
+            safeDiagnostic("backflush_log_failed", error.toString());
+            return;
+        }
+        safeDiagnostic("backflush_detected", reason);
+    }
+
     private void machineConnectionSettings(){
         if(!pairingAllowed()){toast("Disconnect recording and finish the current update before changing machine connection");return;}
         LightDialogs.builder(this).setTitle("Machine connection")
@@ -1089,9 +1236,61 @@ public final class MainActivity extends Activity {
     private void diagnostic(String event,String reason)throws Exception{store.append("diagnostics.jsonl",new JSONObject().put("utc",Instant.now().toString()).put("event",event).put("reason",reason));}
     private synchronized void addShot(JSONObject o)throws Exception{CaptureColors.upgradeCapture(o.optJSONObject("screen_capture"));usage.shot(o);String id=o.getString("start_utc");JSONObject cap=captures.remove(id);if(cap!=null)o.put("screen_capture",cap);for(int i=0;i<shots.length();i++)if(id.equals(shots.getJSONObject(i).optString("start_utc")))return;JSONArray next=new JSONArray(shots.toString());next.put(o);List<JSONObject> ordered=new ArrayList<>();for(int i=0;i<next.length();i++)ordered.add(next.getJSONObject(i));ordered.sort(Comparator.comparing(x->x.optString("start_utc")));JSONArray sorted=new JSONArray();for(JSONObject x:ordered)sorted.put(x);store.save(sorted);shots=sorted;}
     private void loadDemo(){if(busy.get()){toast("Disconnect before loading saved recordings");return;}worker.execute(()->{try(InputStream in=getAssets().open("recordings.json")){JSONArray data=new JSONArray(new String(readBounded(in,64*1024*1024),StandardCharsets.UTF_8));for(int i=0;i<data.length();i++)addShot(JsonStore.validateImported(data.getJSONObject(i)).put("demo",true));runOnUiThread(()->show(true));}catch(Exception e){toast("Import failed: "+e.getMessage());}});}
-    protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==8259){if(result==RESULT_OK&&data!=null){try{JSONObject c=ThingJournal.pair(data.getStringExtra(PairingScanActivity.RESULT));getPreferences(0).edit().putString("thing_pair",c.toString()).apply();syncThing();}catch(Exception e){toast("Could not pair: "+e.getMessage());}}return;}if(qrPairing().result(request,result,data))return;if(visualizer().fileResult(request,result,data))return;if(request==8043){recordPhotoResult(result,data);return;}if(result!=RESULT_OK||data==null||data.getData()==null)return;worker.execute(()->{try{if(request==4){try(InputStream in=getContentResolver().openInputStream(data.getData())){recipes.importText(new String(readBounded(in,RecipeMediaStore.MAX_BACKUP_BYTES),StandardCharsets.UTF_8));}runOnUiThread(this::showRecipes);toast("Recipes imported; existing recipes retained");}else if(request==5){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");out.write(recipes.exportText().getBytes(StandardCharsets.UTF_8));}toast("Recipe backup saved");}else if(request==3){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");LogArchive.write(getFilesDir(),out);}toast("Recording logs exported");}else if(request==EXPORT_RECENT_SHOTS){writeRecentShots(data.getData());}else if(request==2){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(new JSONObject().put("format","meraki-companion-backup-v1").put("shots",shots).put("bags",new BagStore(getFilesDir()).load()).put("usage_totals",usage.backup()).toString(2).getBytes(StandardCharsets.UTF_8));}toast("Backup saved");}else if(request==1){byte[] bytes;try(InputStream in=getContentResolver().openInputStream(data.getData())){bytes=readBounded(in,64*1024*1024);}if(bytes.length>64*1024*1024)throw new IOException("Import exceeds 64 MB");String raw=new String(bytes,StandardCharsets.UTF_8).trim();JSONArray list;if(raw.startsWith("["))list=new JSONArray(raw);else{JSONObject o=new JSONObject(raw);list=o.has("shots")?o.getJSONArray("shots"):new JSONArray().put(o);}if(list.length()>1000)throw new IOException("Too many records");List<JSONObject> validated=new ArrayList<>();for(int i=0;i<list.length();i++)validated.add(JsonStore.validateImported(list.getJSONObject(i)));if(raw.startsWith("{")){JSONObject root=new JSONObject(raw);if(root.has("bags"))BagStore.validate(root.getJSONArray("bags"));}for(JSONObject o:validated)addShot(o);if(raw.startsWith("{")){JSONObject backup=new JSONObject(raw);if(backup.has("usage_totals"))usage.merge(backup.getJSONObject("usage_totals"));if(backup.optJSONArray("bags")!=null)new BagStore(getFilesDir()).merge(backup.getJSONArray("bags"));}runOnUiThread(()->show(true));}}catch(Exception e){toast("File operation failed: "+e.getMessage());}});}
+    protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==8259){if(result==RESULT_OK&&data!=null){try{JSONObject c=ThingJournal.pair(data.getStringExtra(PairingScanActivity.RESULT));getPreferences(0).edit().putString("thing_pair",c.toString()).apply();syncThing();}catch(Exception e){toast("Could not pair: "+e.getMessage());}}return;}if(qrPairing().result(request,result,data))return;if(visualizer().fileResult(request,result,data))return;if(request==8043){recordPhotoResult(result,data);return;}if(request==EXPORT_CHOSEN_SHOTS){
+        ArrayList<String> ids=pendingShotExport;
+        pendingShotExport=null;
+        if(result==RESULT_OK&&data!=null&&data.getData()!=null){
+            worker.execute(()->{try{writeChosenShots(data.getData(),ids);}catch(Exception e){toast("Export failed: "+e.getMessage());}});
+        }
+        return;
+    }if(result!=RESULT_OK||data==null||data.getData()==null)return;worker.execute(()->{try{if(request==4){try(InputStream in=getContentResolver().openInputStream(data.getData())){recipes.importText(new String(readBounded(in,RecipeMediaStore.MAX_BACKUP_BYTES),StandardCharsets.UTF_8));}runOnUiThread(this::showRecipes);toast("Recipes imported; existing recipes retained");}else if(request==5){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");out.write(recipes.exportText().getBytes(StandardCharsets.UTF_8));}toast("Recipe backup saved");}else if(request==3){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Cannot open destination");LogArchive.write(getFilesDir(),out);}toast("Recording logs exported");}else if(request==EXPORT_RECENT_SHOTS){writeRecentShots(data.getData());}else if(request==2){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(new JSONObject().put("format","meraki-companion-backup-v1").put("shots",shots).put("bags",new BagStore(getFilesDir()).load()).put("usage_totals",usage.backup()).toString(2).getBytes(StandardCharsets.UTF_8));}toast("Backup saved");}else if(request==1){importShots(data.getData());}}catch(Exception e){toast("File operation failed: "+e.getMessage());}});}
+    private void importShots(android.net.Uri source) throws Exception {
+        String raw;
+        try (InputStream in = getContentResolver().openInputStream(source)) {
+            if (in == null) throw new IOException("Cannot open source");
+            raw = new String(readBounded(in, 64*1024*1024), StandardCharsets.UTF_8).trim();
+        }
+        JSONObject backup = raw.startsWith("[") ? null : new JSONObject(raw);
+        JSONArray candidates = backup == null ? new JSONArray(raw)
+            : backup.has("shots") ? backup.getJSONArray("shots") : new JSONArray().put(backup);
+        if (candidates.length() > 1000) throw new IOException("Too many records");
+        JSONArray bags = backup == null || !backup.has("bags") ? null : backup.getJSONArray("bags");
+        if (bags != null) BagStore.validate(bags);
+        JSONArray validated = JsonStore.validImportedShots(candidates);
+        int imported = saveImportedShots(validated);
+        if (backup != null && backup.has("usage_totals")) usage.merge(backup.getJSONObject("usage_totals"));
+        if (bags != null) new BagStore(getFilesDir()).merge(bags);
+        runOnUiThread(() -> show(true));
+        toast("Imported " + imported + ", skipped " + (candidates.length() - imported));
+    }
+
+    private synchronized int saveImportedShots(JSONArray validated) throws Exception {
+        Set<String> ids = new HashSet<>();
+        List<JSONObject> merged = new ArrayList<>();
+        for (int i = 0; i < shots.length(); i++) {
+            JSONObject shot = shots.getJSONObject(i);
+            ids.add(shot.getString("start_utc"));
+            merged.add(shot);
+        }
+        List<JSONObject> added = new ArrayList<>();
+        for (int i = 0; i < validated.length(); i++) {
+            JSONObject shot = validated.getJSONObject(i);
+            if (!ids.add(shot.getString("start_utc"))) continue;
+            CaptureColors.upgradeCapture(shot.optJSONObject("screen_capture"));
+            added.add(shot);
+        }
+        if (added.isEmpty()) return 0;
+        merged.addAll(added);
+        merged.sort(Comparator.comparing(shot -> shot.optString("start_utc")));
+        JSONArray next = new JSONArray(merged);
+        usage.importedShots(added);
+        store.save(next);
+        shots = next;
+        return added.size();
+    }
+
     private static byte[] readBounded(InputStream in,int max)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>max)throw new IOException("File exceeds size limit");out.write(buffer,0,n);}return out.toByteArray();}
-    @Override public void onBackPressed(){if(currentPage==3){show(true);return;}if(currentPage==1||currentPage==2){show(false);return;}super.onBackPressed();}
+    @Override public void onBackPressed(){if(currentPage==3){show(true);return;}if(currentPage==4){show(false);return;}if(currentPage==1||currentPage==2){show(false);return;}super.onBackPressed();}
     protected void onStop(){super.onStop();disconnect();}
     protected void onDestroy(){if(qrPairing!=null)qrPairing.destroy();if(visualizer!=null)visualizer.destroy();closeDetailPage();if(replay!=null)replay.dismiss();cancelSync=true;disconnect();worker.shutdown();temperatureWorker.shutdownNow();TemperatureControlTransport control=temperatureConnection;if(control!=null)control.close();YieldControlTransport yield=yieldConnection;if(yield!=null)yield.close();DoseControlTransport dose=doseConnection;if(dose!=null)dose.close();HomeControlTransport home=homeConnection;if(home!=null)home.close();PreinfusionControlTransport pi=piConnection;if(pi!=null)pi.close();super.onDestroy();}
 }

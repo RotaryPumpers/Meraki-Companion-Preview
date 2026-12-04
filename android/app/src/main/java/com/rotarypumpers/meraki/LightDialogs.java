@@ -12,7 +12,7 @@ import android.widget.*;
 
 /** Light surfaces for app-owned dialogs; does not change the recording screens. */
 final class LightDialogs {
-    private static final int INK=0xff20261e, MUTED=0xff586052, GREEN=0xff35542d;
+    private static final int INK=0xff16201b, MUTED=0xff5b6860, GREEN=0xff2e7a52;
     static Context context(Context owner){return new ContextThemeWrapper(owner,R.style.CompanionLightDialog);}
     static AlertDialog.Builder builder(Context owner){return new Builder(owner);}
     private static final class Builder extends AlertDialog.Builder {
@@ -46,7 +46,7 @@ final class LightDialogs {
         @Override public AlertDialog.Builder setView(View view){prepare(view);return super.setView(view);}
     }
     private static int dp(Context c,int value){return Math.round(value*c.getResources().getDisplayMetrics().density);}
-    private static GradientDrawable rowSurface(){GradientDrawable s=new GradientDrawable();s.setColor(0xffe8efdf);s.setCornerRadius(12);return s;}
+    private static GradientDrawable rowSurface(){GradientDrawable s=new GradientDrawable();s.setColor(0xffe7f2eb);s.setCornerRadius(12);return s;}
     private static final class MenuRows extends BaseAdapter {
         private final Context owner;private final CharSequence[] items;
         MenuRows(Context c,CharSequence[] values){owner=c;items=values.clone();}
@@ -78,7 +78,7 @@ final class LightDialogs {
         if(view instanceof EditText){view.setBackgroundTintList(ColorStateList.valueOf(GREEN));}
         if(view instanceof CompoundButton){((CompoundButton)view).setButtonTintList(ColorStateList.valueOf(GREEN));}
         if(view instanceof Button && !(view instanceof CompoundButton)){
-            GradientDrawable surface=new GradientDrawable();surface.setColor(0xffe8efdf);
+            GradientDrawable surface=new GradientDrawable();surface.setColor(0xffe7f2eb);
             surface.setCornerRadius(12*view.getResources().getDisplayMetrics().density);
             view.setBackground(surface);((Button)view).setTextColor(GREEN);((Button)view).setTextSize(16);
             if(view.getLayoutParams() instanceof LinearLayout.LayoutParams){LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)view.getLayoutParams();lp.topMargin=dp(view.getContext(),3);lp.bottomMargin=dp(view.getContext(),3);view.setLayoutParams(lp);}

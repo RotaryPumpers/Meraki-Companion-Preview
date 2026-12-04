@@ -13,7 +13,7 @@ public final class LogArchive {
         List<File> selected=new ArrayList<>();
         for(File f:files){
             String name=f.getName();
-            if(f.isFile()&&!Files.isSymbolicLink(f.toPath())&&((name.equals("diagnostics.jsonl")||name.equals("grinder-events.jsonl"))||name.matches("session-[0-9]+\\.jsonl")))selected.add(f);
+            if(f.isFile()&&!Files.isSymbolicLink(f.toPath())&&((name.equals("diagnostics.jsonl")||name.equals("grinder-events.jsonl")||name.equals("maintenance-v1.json"))||name.matches("session-[0-9]+\\.jsonl")))selected.add(f);
         }
         selected.sort(Comparator.comparing(File::getName));
         return selected;

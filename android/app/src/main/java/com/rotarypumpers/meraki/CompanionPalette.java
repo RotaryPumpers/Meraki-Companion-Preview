@@ -1,9 +1,11 @@
 package com.rotarypumpers.meraki;
 
-/** Graphite presentation palette. Does not alter machine Home colors or recorded data. */
+/** Sage subtle greens palette shared by Companion screens, charts, dialogs and controls. */
 final class CompanionPalette {
-    static final int BACKGROUND=0xff414642, CARD=0xff191d1b, SURFACE=0xff242a27;
-    static final int TEXT=0xfff2f3ef, MUTED=0xffc2c7c2, LINE=0xff505954;
-    static final int ACCENT=0xffefb48d, SAGE=0xffa9c397;
+    static final int BACKGROUND=0xfff6f8f6, CARD=0xffffffff, SURFACE=0xffeef6f1;
+    static final int TEXT=0xff16201b, MUTED=0xff5b6860, LINE=0xffe2e8e3;
+    static final int ACCENT=0xff2e7a52, SAGE=0xff90b7a2;
+    static final int PALE=0xffe7f2eb, DARK_GREEN=0xff1f5a3b;
+    static final int WARNING=0xff966b2b, DANGER=0xffb6524b;
     private CompanionPalette() {}
 }

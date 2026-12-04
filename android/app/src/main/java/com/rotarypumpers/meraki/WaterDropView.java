@@ -12,8 +12,8 @@ public final class WaterDropView extends View {
  protected void onDetachedFromWindow(){if(animator!=null){animator.cancel();animator=null;}super.onDetachedFromWindow();}
  protected void onWindowVisibilityChanged(int v){super.onWindowVisibilityChanged(v);update();}
  protected void onDraw(Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/64f,getHeight()/72f);
-  paint.setShader(null);paint.setColor(pulse?0xff55bfff:0xff9d9b98);paint.setAlpha((int)(30*glow));c.drawCircle(32,43,29,paint);
+  paint.setShader(null);paint.setColor(pulse?0xff2e7a52:0xff90a096);paint.setAlpha((int)(30*glow));c.drawCircle(32,43,29,paint);
   drop.reset();drop.moveTo(32,5);drop.cubicTo(28,21,10,34,10,47);drop.cubicTo(10,74,54,74,54,47);drop.cubicTo(54,34,36,21,32,5);drop.close();
-  paint.setAlpha(255);paint.setShader(new LinearGradient(15,18,50,65,pulse?0xffa9ecff:0xffbbb9b5,pulse?0xff1588d0:0xff777571,Shader.TileMode.CLAMP));c.drawPath(drop,paint);
-  paint.setShader(null);paint.setColor(0xccf1fbff);paint.setStrokeWidth(3);paint.setStrokeCap(Paint.Cap.ROUND);c.drawLine(20,40,17,49,paint);paint.setColor(pulse?0xff75d4ff:0xffaaa8a4);paint.setAlpha((int)(180*glow));c.drawCircle(7,29,2,paint);c.drawCircle(57,36,2.5f,paint);c.restore();}
+  paint.setAlpha(255);paint.setShader(new LinearGradient(15,18,50,65,pulse?0xffdcece2:0xffcbd5ce,pulse?0xff2e7a52:0xff66756b,Shader.TileMode.CLAMP));c.drawPath(drop,paint);
+  paint.setShader(null);paint.setColor(0xccf6faf7);paint.setStrokeWidth(3);paint.setStrokeCap(Paint.Cap.ROUND);c.drawLine(20,40,17,49,paint);paint.setColor(pulse?0xff2e7a52:0xff87968c);paint.setAlpha((int)(180*glow));c.drawCircle(7,29,2,paint);c.drawCircle(57,36,2.5f,paint);c.restore();}
 }

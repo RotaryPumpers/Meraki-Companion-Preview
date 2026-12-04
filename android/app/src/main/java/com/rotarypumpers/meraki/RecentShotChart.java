@@ -14,8 +14,8 @@ import org.json.JSONObject;
 /** Recorded scale samples aligned to estimated brew start. Each path breaks at gaps. */
 final class RecentShotChart extends View {
     private static final int[] COLORS = {
-        0xff6e42aa, 0xff12776f, 0xffa75417, 0xff245caa, 0xffa43858,
-        0xff42702e, 0xff786019, 0xff894185, 0xff117193, 0xff7d8981
+        0xff2e7a52, 0xff61977a, 0xff9bb8a2, 0xff1f5a3b, 0xff8aa28f,
+        0xff4e8061, 0xffa3b7a7, 0xff407a59, 0xff6e8b78, 0xff728177
     };
     private final List<List<double[]>> traces = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -77,13 +77,13 @@ final class RecentShotChart extends View {
         float right = getWidth() - 18 * density, bottom = getHeight() - 34 * density;
         if (right <= left || bottom <= top) return;
         paint.setTextSize(11 * density);
-        paint.setColor(0xff59635d);
+        paint.setColor(0xff5b6860);
         canvas.drawText("Cup weight (g)", left, 14 * density, paint);
         for (int tick = 0; tick <= 4; tick++) {
             float y = bottom - (bottom - top) * tick / 4;
-            paint.setColor(0xffe2e6e1);
+            paint.setColor(0xffe2e8e3);
             canvas.drawLine(left, y, right, y, paint);
-            paint.setColor(0xff59635d);
+            paint.setColor(0xff5b6860);
             canvas.drawText(String.format(java.util.Locale.US, "%.0f",
                 weightMin + (weightMax - weightMin) * tick / 4), 2 * density, y + 4 * density, paint);
         }

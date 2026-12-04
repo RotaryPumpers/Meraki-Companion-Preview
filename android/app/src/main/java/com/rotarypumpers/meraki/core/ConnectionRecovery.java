@@ -8,7 +8,8 @@ public final class ConnectionRecovery {
  private boolean secure;
  private boolean startupRetryUsed;
  public void reset(boolean encrypted){attempts=0;secure=encrypted;startupRetryUsed=false;}
- public int limit(){return secure?6:3;}
+ private static final int[] RETRY_SECONDS={6,12,24,30,30,30,30,30,30,30,30};
+ public int limit(){return secure?RETRY_SECONDS.length:3;}
  public void reset(){reset(false);}
  public int attempts(){return attempts;}
  public static boolean transientFailure(Throwable error){
@@ -24,7 +25,7 @@ public final class ConnectionRecovery {
    startupRetryUsed=true;attempts++;return 6;
   }
   if(!transientFailure(error))return 0;
-  return new int[]{6,12,24,30,30,30}[attempts++];
+  return RETRY_SECONDS[attempts++];
  }
  public static String message(Throwable error){
   if(error instanceof javax.net.ssl.SSLException)return "Secure connection verification failed. Check the paired machine fingerprint in Tools. No unencrypted connection was attempted.";

@@ -1,5 +1,5 @@
 <resources>
-    <color name="icon_background">#414642</color>
-    <color name="companion_logo_cup">#F2F3EF</color>
-    <color name="companion_logo_steam">#A9C397</color>
+    <color name="icon_background">#F6F8F6</color>
+    <color name="companion_logo_cup">#2E7A52</color>
+    <color name="companion_logo_steam">#90B7A2</color>
 </resources>

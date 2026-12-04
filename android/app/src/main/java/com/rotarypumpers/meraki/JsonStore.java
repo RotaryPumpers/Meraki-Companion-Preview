@@ -23,7 +23,7 @@ final class JsonStore {
     }
     static JSONObject sample(Sample s)throws JSONException{
         JSONObject p=new JSONObject().put("enabled",s.preferences[0]).put("pressure_choice",Sample.u32(s.preferences,1)).put("duration_setting_s",Sample.u32(s.preferences,5));
-        return new JSONObject().put("water_low",WaterLowState.low(s.registers)).put("received_utc",s.utc).put("uptime",s.uptime).put("registers",new JSONArray(s.registers)).put("preferences",p).put("brew_active",s.active?1:0).put("weight_g",s.weight).put("flow_raw",s.registers[52]).put("p1_w",s.p1).put("grind_setting",s.registers[37]).put("dose_target_g",s.registers[4]/10.0).put("yield_target_g",s.registers[23]/10.0).put("brew_target_c",s.registers[11]/10.0+5);
+        return new JSONObject().put("water_low",WaterLowState.low(s.registers)).put("tank_missing",WaterLowState.tankMissing(s.registers)).put("cleaning",CleaningState.active(s.registers)).put("received_utc",s.utc).put("uptime",s.uptime).put("registers",new JSONArray(s.registers)).put("preferences",p).put("brew_active",s.active?1:0).put("weight_g",s.weight).put("flow_raw",s.registers[52]).put("p1_w",s.p1).put("grind_setting",s.registers[37]).put("dose_target_g",s.registers[4]/10.0).put("yield_target_g",s.registers[23]/10.0).put("brew_target_c",s.registers[11]/10.0+5);
     }
     static JSONObject shot(Recorder.Shot s)throws JSONException{
         Sample first=s.observedStart==null?s.samples.get(0):s.observedStart;JSONObject o=new JSONObject().put("sampling_gap_limit_s",s.gapLimit).put("start_utc",first.utc).put("complete",s.complete).put("finished",s.finished).put("capture_quality",s.gaps.isEmpty()?(s.complete?"complete":"incomplete"):"gapped").put("completion_reason",s.reason).put("source","Android foreground live observation").put("dose_target_g",first.registers[4]/10.0).put("yield_target_g",first.registers[23]/10.0).put("brew_target_c",first.registers[11]/10.0+5).put("grind_setting",first.registers[37]).put("pre_infusion",sample(first).getJSONObject("preferences")).put("start_bounds",new JSONArray(new double[]{s.startLo,s.startHi}));
@@ -37,11 +37,29 @@ final class JsonStore {
         JSONObject o=new JSONObject().put("start_utc",g.utc).put("source","motor_command_and_grinder_scale").put("association","preceding_grind_within_300_seconds").put("start_bounds",new JSONArray(new double[]{g.startLo,g.startHi})).put("stop_bounds",new JSONArray(new double[]{g.stopLo,g.stopHi})).put("duration_estimate_s",g.duration()).put("duration_bounds_s",new JSONArray(new double[]{Math.max(0,g.stopLo-g.startHi),g.stopHi-g.startLo})).put("dose_setting_g",g.doseSetting).put("grind_setting",g.grind).put("cup_movement_detected",g.cupMoved);
         if(g.settledDose!=null)o.put("settled_dose_g",g.settledDose);return o;
     }
+    static JSONArray validImportedShots(JSONArray candidates) {
+        JSONArray valid = new JSONArray();
+        for (int i = 0; i < candidates.length(); i++) {
+            try {
+                valid.put(validateImported(candidates.getJSONObject(i)));
+            } catch (JSONException | java.time.format.DateTimeParseException invalidShot) {
+                // A malformed entry should not prevent other shots from being restored.
+            }
+        }
+        return valid;
+    }
+
     static JSONObject validateImported(JSONObject o)throws JSONException{
-        Instant.parse(o.getString("start_utc"));JSONArray samples=o.getJSONArray("samples");boolean thingSummary="MerakiThing".equals(o.optString("source"))&&o.optString("thing_id").matches("pi-[0-9a-f]{64}");
+        Instant.parse(o.getString("start_utc"));JSONArray samples=o.getJSONArray("samples");boolean thingSummary="MerakiThing".equals(o.optString("source"))&&o.optString("thing_id").matches("(pi|phone)-[0-9a-f]{64}");
         if((samples.length()==0&&!thingSummary)||samples.length()>2000)throw new JSONException("Invalid sample count");
         double prev=-1;for(int i=0;i<samples.length();i++){JSONObject x=samples.getJSONObject(i);double t=x.getDouble("uptime");if(!Double.isFinite(t)||t<=prev)throw new JSONException("Invalid sample order");prev=t;if(thingSummary&&!x.has("registers")){if(!Double.isFinite(x.getDouble("weight_g")))throw new JSONException("Invalid cup weight");continue;}JSONArray r=x.getJSONArray("registers");if((r.length()!=72&&r.length()!=112))throw new JSONException("Invalid registers");for(int j=0;j<r.length();j++){double raw=r.getDouble(j);if(raw<0||raw>65535||raw!=Math.floor(raw))throw new JSONException("Invalid register value");}}
         if(o.optBoolean("complete")&&(!o.has("settled_yield_g")||!o.has("duration_estimate_s")))throw new JSONException("Completed record has no final result");
+        JSONObject grind=o.optJSONObject("grind_workflow");
+        if(grind!=null&&!grind.optBoolean("demo")){
+            double grams=grind.optDouble("settled_dose_g",Double.NaN);
+            String id=grind.optString("start_utc");
+            if(Double.isFinite(grams)&&grams>=5&&grams<=500&&!id.isEmpty())Instant.parse(id);
+        }
         if(o.has("bag"))try{com.rotarypumpers.meraki.core.BagTracking.validateSnapshot(o.getJSONObject("bag"));}catch(Exception e){throw new JSONException("Invalid saved bag snapshot");}
         if(o.optString("notes").length()>8000)throw new JSONException("Notes exceed 8000 characters");
         JSONObject capture=o.optJSONObject("screen_capture");if(capture!=null&&capture.has("png_base64")){

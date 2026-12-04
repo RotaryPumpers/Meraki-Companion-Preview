@@ -20,9 +20,32 @@ final class UsageTotals {
   if(labels==null){labels=new JSONObject();ledger.put(key,labels);}
   if(!labels.has(id))labels.put(id,brand);
  }
- synchronized void shot(JSONObject s)throws Exception{load();if(s.optBoolean("demo"))return;JSONObject n=new JSONObject(state.toString());if(ShotInsights.countedBrew(s)){String id=s.getString("start_utc");Instant.parse(id);n.getJSONObject("brews").put(id,1);attribute(n,"brews",id,brand(s.optJSONObject("bag")));}JSONObject grind=s.optJSONObject("grind_workflow");
- grindInto(n,grind);
- if(grind!=null&&!grind.optBoolean("demo"))attribute(n,"grinds",grind.optString("start_utc"),brand(s.optJSONObject("bag")));if(!n.toString().equals(state.toString()))save(n);}
+ synchronized void shot(JSONObject shot)throws Exception{
+  load();
+  JSONObject next=new JSONObject(state.toString());
+  shotInto(next,shot);
+  if(!next.toString().equals(state.toString()))save(next);
+ }
+ synchronized void importedShots(List<JSONObject> shots)throws Exception{
+  if(shots.isEmpty())return;
+  load();
+  JSONObject next=new JSONObject(state.toString());
+  for(JSONObject shot:shots)shotInto(next,shot);
+  if(!next.toString().equals(state.toString()))save(next);
+ }
+ private static void shotInto(JSONObject ledger,JSONObject shot)throws Exception{
+  if(shot.optBoolean("demo"))return;
+  JSONObject bag=shot.optJSONObject("bag");
+  if(ShotInsights.countedBrew(shot)){
+   String id=shot.getString("start_utc");
+   Instant.parse(id);
+   ledger.getJSONObject("brews").put(id,1);
+   attribute(ledger,"brews",id,brand(bag));
+  }
+  JSONObject grind=shot.optJSONObject("grind_workflow");
+  grindInto(ledger,grind);
+  if(grind!=null&&!grind.optBoolean("demo"))attribute(ledger,"grinds",grind.optString("start_utc"),brand(bag));
+ }
  synchronized void grind(JSONObject g)throws Exception{grind(g,null);}
  synchronized void grind(JSONObject g,JSONObject bag)throws Exception{
   load();JSONObject n=new JSONObject(state.toString());grindInto(n,g);

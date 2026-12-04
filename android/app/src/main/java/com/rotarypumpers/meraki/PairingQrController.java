@@ -39,7 +39,7 @@ final class PairingQrController {
   catch(Exception e){android.content.SharedPreferences.Editor se=secure.edit();if(oldIv==null)se.remove("iv");else se.putString("iv",oldIv);if(oldData==null)se.remove("data");else se.putString("data",oldData);se.commit();android.content.SharedPreferences.Editor pe=prefs.edit();if(oldHost==null)pe.remove("host");else pe.putString("host",oldHost);pe.commit();throw e;}
  }
  private int dp(int n){return (int)(n*a.getResources().getDisplayMetrics().density);}
- private TextView label(String s){TextView v=new TextView(a);v.setText(s);v.setTextSize(16);v.setPadding(0,dp(6),0,dp(6));v.setTextColor(0xff293323);return v;}
+ private TextView label(String s){TextView v=new TextView(a);v.setText(s);v.setTextSize(16);v.setPadding(0,dp(6),0,dp(6));v.setTextColor(0xff16201b);return v;}
  private void message(String title,String text){if(!closed&&!a.isFinishing()&&!a.isDestroyed())LightDialogs.builder(a).setTitle(title).setMessage(text).setPositiveButton("Close",null).show();}
  void destroy(){closed=true;worker.shutdownNow();if(confirmation!=null)confirmation.dismiss();}
 }
