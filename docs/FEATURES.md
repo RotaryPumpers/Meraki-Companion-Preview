@@ -1,6 +1,6 @@
 # Meraki Companion feature reference
 
-**Version covered:** Meraki Companion 0.4.60 Recipe Sync, Android Developer Preview. This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
+**Version covered:** Meraki Companion Beta 5.2.1 (Android 0.4.69, build 103). This reference follows the app's screens and tools. [Build instructions and validation results](../android/README.md)
 
 ## Contents
 
@@ -12,6 +12,7 @@
 - [Recipe library](#recipe-library)
 - [Machine settings and Home appearance](#machine-settings-and-home-appearance)
 - [Bean bags, roasters, and usage totals](#bean-bags-roasters-and-usage-totals)
+- [Care](#care)
 - [Files, backups, and diagnostics](#files-backups-and-diagnostics)
 - [Private Rotary Pumpers journal sync](#private-rotary-pumpers-journal-sync)
 - [MerakiThing shot and recipe sync](#merakithing-shot-and-recipe-sync)
@@ -21,12 +22,12 @@
 
 ## Getting started and pairing
 
-- Three main screens give you direct access to **Record**, **Shots**, and **Recipes**. The three-dot menu opens recording help, quick machine adjustments, machine connection, Visualizer, and journal tools.
+- Four main screens give you direct access to **Record**, **Shots**, **Recipes**, and **Care**. The three-dot menu opens recording help, quick machine adjustments, machine connection, Visualizer, and journal tools.
 - Use Android 8.0 or later. Build and emulator instructions are in the [Android project notes](../android/README.md).
 - Browse imported shots, review graphs, replay recordings, write tasting notes, manage recipes and bags, and work with local files without connecting to a machine.
-- For live recording, use a compatible machine-side **Secure Link** service on the same local Wi-Fi as the phone. Self Service Installer 0.5.0 is a separate setup baseline.
+- For live recording, use a compatible machine-side **Secure Link** service on the same local Wi-Fi as the phone. The [Beta 5.2.1 kit](../BETA-TEST-KIT.md) includes the Mac installer for supported Meraki machines on display 1.1.1-70.
 - Pair by scanning a machine pairing QR code, importing the phone pairing JSON, pasting the full pairing block, or entering the machine address, certificate fingerprint, and pairing key manually. Update the local machine address or forget the pairing and pair again. Your local shots and recipes stay on the phone when you forget a machine pairing.
-- Companion checks the machine certificate and recorder identity before accepting live data. Transient connection failures can trigger a limited foreground retry sequence with a visible countdown and a Cancel action. You can also reconnect manually.
+- Companion checks the machine certificate and recorder identity before accepting live data. Transient connection failures can trigger a limited foreground retry sequence with a **Waking your machine…** message and a Cancel action. You can also reconnect manually.
 - **Getting started**, **Recording details**, and **App notes** explain the workflow, saved settings results, and what the displayed measurements mean.
 
 ## Live recording and the Record screen
@@ -38,7 +39,7 @@
 - Track grinder start and stop, estimated grind duration, and settled grinder dose where the scale data supports it. A recent preceding grind can be attached to a brew. Grinder events can contribute to usage totals even without an attached brew.
 - Companion waits briefly for the brew scale's automatic tare and leaves pre-tare weight readings out of the shot curve. It brackets brew start and stop using the observed samples, waits for final weight to settle, and records interruptions and data gaps for review.
 - See the selected recipe, its dose, yield, temperature and manual grind setting, its bag age, and whether observed machine targets match it. Machine adjustments are gated while the machine is busy or the data is stale.
-- See text warnings for low water and refilling, including last-seen status when the reading is stale. Optional Record animations and reminders cover the dosing cup, brew cup, and steam-wand wipe and purge. These animations can be toggled individually and start off disabled.
+- See text warnings for low water or a removed water tank, including last-seen status when the reading is stale. Optional Record animations and reminders cover the dosing cup, brew cup, and steam-wand wipe and purge. These animations can be toggled individually and start off disabled.
 
 ## Shot journal
 
@@ -54,7 +55,7 @@
 - Switch between **Weight** and **Cup flow**. Inspect the weight at brew stop, average cup flow, the estimated first detected drip, the pre-infusion setting and interval, gaps in the recording, and the result against the saved recipe targets and time window.
 - View the bean bag, snapshot of its age when the shot was brewed, and brand or roaster, including any later brand correction.
 - Save a quick taste label such as **Liked it**, **Too sharp**, **Harsh / dry**, **Sour**, **Balanced**, or **Bitter**. Add or edit written tasting notes. Ratings received with compatible records can be displayed.
-- **Shot options** can turn the settings of an existing shot into a new recipe, open its Diagnostic graph, display a Brew screen image if the shot already carries one, compare recent shots for the recipe, assign a brand, or delete the entry. Visualizer and Beanconqueror are reachable from the detail screen.
+- **Shot options** can turn the settings of an existing shot into a new recipe, open its Diagnostic graph, compare recent shots for the recipe, assign a brand, or delete the entry. Visualizer, Beanconqueror, and **Export this shot** are reachable from the detail screen.
 
 ## Replay and comparison
 
@@ -91,19 +92,25 @@
 - Browse totals by local calendar month and brand or roaster, including unknown brands.
 - Assign or correct brands for an individual shot, chosen shots, or a whole month. Whole-month assignment can include counted history no longer visible in the journal. Selected-shot assignment includes linked measured grinds. Keep existing labels by updating only unassigned records, or explicitly replace prior labels. This changes attribution without changing the recorded weights, counts, graphs, or bag dates.
 
+## Care
+
+- See maintenance reminders and history. Companion can log an observed backflush when the recording connection ends early. Pump pulses are grouped by program run.
+- Two backflush programs started within 90 seconds can be logged as one. Use **Backflush → Mark Done** to add an entry manually when needed.
+
 ## Files, backups, and diagnostics
 
 | Tool | What it handles |
 | --- | --- |
 | **Export journal → Last 10 shots** | A JSON array of up to ten newest journal shots. Short events are listed separately in the app and are omitted from this export. |
+| **Export journal → Choose shots…** | A JSON array of selected shots. The checklist shows newest first. |
+| **Export this shot** | A JSON file containing the shot open in the detail screen. |
 | **Export journal → Full journal backup** | JSON with journal entries, bag library, and recorded usage totals. Export recipes separately. |
-| **Import JSON / backup** | A compatible individual shot, shot array, or Companion journal backup. The app validates records, skips existing shot timestamps, and merges supported bag and usage data from a backup. |
+| **Import JSON / backup** | A compatible individual shot, shot array, or Companion journal backup. The app accepts weight-only MerakiThing shots, skips invalid or already-saved entries, reports import and skip counts, and merges supported bag and usage data. |
 | **Import recipes / Export recipes** | A separate recipe-library JSON backup with bag records and referenced product photos. |
 | **Export recording logs** | ZIP of app-owned recording sessions, grinder-event logs, and diagnostics when present. |
 | **Shot options → Diagnostic graph** | Full saved recording, including final drips and settling. Electrical readings and available machine diagnostics are shown separately from the normal shot analysis. |
-| **Shot options → Brew screen** | View an existing compatible 480 × 480 brew-screen PNG stored in a shot. New screenshots cannot currently be captured over Secure Link. |
 
-Use the Android file picker to open or save files. Journal import accepts up to 64 MB and 1,000 records at a time. The recipe backup format supports up to 200 recipes and 32 MB per backup. The **Load bundled recordings** command can load demo data in a build that includes it. This preview ships an empty example-recordings file.
+Use the Android file picker to open or save files. Journal import accepts up to 64 MB and 1,000 records at a time. The recipe backup format supports up to 200 recipes and 32 MB per backup. The **Load bundled recordings** command can load demo data in a build that includes it. Beta 5.2.1 ships an empty example-recordings file.
 
 ## Private Rotary Pumpers journal sync
 

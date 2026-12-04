@@ -5,43 +5,37 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Companion-0.4.60-7d987d" alt="Companion version 0.4.60">
+  <img src="https://img.shields.io/badge/Companion-0.4.69%20build%20103-7d987d" alt="Companion version 0.4.69 build 103">
   <img src="https://img.shields.io/badge/Android-8.0%2B-454a4d" alt="Android 8.0 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-454a4d" alt="Mozilla Public License 2.0"></a>
-  <img src="https://img.shields.io/badge/status-Developer%20Preview-7d987d" alt="Developer Preview">
+  <img src="https://img.shields.io/badge/status-Beta%205.2.1-7d987d" alt="Beta 5.2.1">
 </p>
 
 **Meraki Companion** is an independent Android app for Meraki espresso owners. Follow an extraction as it happens, replay and compare your shots, and keep the recipe and tasting notes together so you can dial in your next cup.
 
-## Status update: Meraki display 1.1.1-70 and Companion Beta 5.2
+## Beta 5.2.1 for Meraki display 1.1.1-70
 
-**[Download Meraki Companion Beta 5.2](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.68-beta.5.2/RP-Meraki-Companion-Beta.5.2.zip)** · [Release notes and checksums](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.68-beta.5.2)
+**[Download Meraki Companion Beta 5.2.1 (build 103)](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.69-beta.5.2.1/RP-Meraki-Companion-Beta.5.2.1-Build.103.zip)** · [Release notes and checksums](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.69-beta.5.2.1)
 
-Extract the ZIP and open **START-HERE.md**. It contains the signed Android APK, the Mac setup launcher, Secure Link, and machine removal.
+Extract the ZIP and open **START-HERE.md**. The kit includes the signed Android APK, the Mac setup launcher, Secure Link, and the machine removal tool.
 
 ### Compatibility
 
-- The Beta 5.2 installer targets US 110 V machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
-- The recorder and Android app also recognize **1.1.1-69** on an existing compatible setup. Beta 5.1 was withdrawn after the change to display software 1.1.1-70.
+- The installer targets US 110 V Meraki machines with controller firmware **5.1.4** and display software **1.1.1-70**. Start with **6 Check compatibility** and keep the verified recovery backup.
+- If you already have Beta 5.2, install the 5.2.1 APK over it. Your existing Mac setup and machine installation can stay in place.
+- The 5.2.1 installer requires display **1.1.1-70**. If your machine is still on 1.1.1-69, update the display before using the installer.
 
-### Owner testing on 1.1.1-70
+### What's new
 
-- Clean install, automatic restart, pairing, and reconnection worked.
-- A live shot saved with duration, brew weight, and curve. Recipe settings and Home name and color applied.
-- Machine removal and reinstall worked. Backflush was tested with a partial cycle.
-
-### Known issues planned for 5.2.1
-
-- Automatic backflush logging can miss early endings or count pump pulses as separate runs. Use **Care → Backflush → Mark Done** for a missing entry.
-- The app retries temporary connection failures while the machine returns to Wi-Fi. The dedicated **Waking your machine…** message is planned for 5.2.1.
+- Fixes the crash on a fresh Android install.
+- Imports weight-only MerakiThing shots and skips invalid or already-saved entries. Export selected shots from the journal or export a single shot from its details.
+- Logs observed backflush runs if the recording connection ends early and shows **Waking your machine…** during automatic reconnects. Backflush programs started within 90 seconds can be grouped in one entry. Use **Care → Backflush → Mark Done** to add a missing entry.
 
 Questions? Post in the [Meraki Companion App/Service forum](https://rotarypumpers.com/forums/meraki-companion/).
 
 ## Beta Test Kit
 
-**[Download the Beta 5.2 ZIP](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/download/v0.4.68-beta.5.2/RP-Meraki-Companion-Beta.5.2.zip).** The Beta 5.1 download has been pulled. [Beta 5.1 release notes](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.60-beta.5.1)
-
-A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 2026. See the [live validation notes](BETA-TEST-KIT.md#live-validation--november-29-2026) for the results and test limits. You can try the Android journal and replay offline with bundled recordings.
+See the [Beta Test Kit guide](BETA-TEST-KIT.md) for setup menus, owner testing, and known limitations. [Beta 5.2](https://github.com/RotaryPumpers/Meraki-Companion-Preview/releases/tag/v0.4.68-beta.5.2) was withdrawn after a crash on fresh installs.
 
 <p align="center">
   <a href="docs/screenshots/record-offline.webp"><img src="docs/screenshots/record-offline.webp" width="219" alt="Companion Record screen with a saved favourite curve and the current recipe"></a>
@@ -58,7 +52,7 @@ A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 202
 
 ## Contents
 
-- [Display 1.1.1-70 and Beta 5.2 status](#status-update-meraki-display-111-70-and-companion-beta-52)
+- [Beta 5.2.1 for Meraki display 1.1.1-70](#beta-521-for-meraki-display-111-70)
 - [Beta Test Kit](#beta-test-kit)
 - [Demo videos](#demo-videos)
 - [Features](#features)
@@ -82,7 +76,7 @@ A clean Beta 5.1 install passed on display software 1.1.1-69 on November 29, 202
 | **Shot journal** | Review graphs and tasting notes, mark favourites, replay an extraction, and compare recent shots. |
 | **Recipes** | Save dose, yield, brew temperature, grind setting, and a target time window. Apply supported settings with an existing compatible machine setup. |
 | **Beans and usage** | Track bean bags, roast and opening dates, brand assignments, and measured grind totals. |
-| **Backups and sharing** | Back up or import your journal, export shots for Visualizer, and send compatible shots to Beanconqueror. |
+| **Backups and sharing** | Back up or import your journal, export selected shots, export shots for Visualizer, and send compatible shots to Beanconqueror. |
 
 See the [full feature reference](docs/FEATURES.md) for details, optional integrations, and limits.
 
@@ -97,11 +91,11 @@ See the [full feature reference](docs/FEATURES.md) for details, optional integra
 
 ## Quick start
 
-1. Open [`android/`](android/) in Android Studio, sync Gradle, and build the debug variant. The [Android notes](android/README.md#build) include the terminal command.
-2. Open **Recipes** to create your first recipe. To try the graphs and replay offline, open **Journal & app tools → Load bundled recordings**. This adds demo shots to the journal. You can also import compatible shot or journal JSON. Manual shot entry is planned.
+1. Open **START-HERE.md** in the downloaded kit to install the app and set up live recording. To build from source, see the [Android build instructions](android/README.md#build).
+2. Open **Recipes** to create your first recipe. To try the graphs and replay offline, import compatible shot or journal JSON. Manual shot entry is planned.
 3. If your machine already has a compatible Secure Link setup, open **Machine connection** and scan its pairing QR code. Then open **Record** and pull a shot.
 
-Back up your journal before replacing an existing installation. See the [signing and installation notes](android/README.md#build) if you already have Companion on your phone.
+Back up your journal before replacing an existing installation with a differently signed build. See the [signing notes](android/README.md#build).
 
 ## Using Companion
 
@@ -151,7 +145,7 @@ See the [Beanconqueror overview](docs/screenshots/beanconqueror-overview.webp) a
 
 Companion’s optional machine integration adds a background service and makes a reversible startup change. It preserves the original Meraki display executable and MCU firmware.
 
-The Beta Test Kit includes the machine setup and removal tools. The owner verified stock startup and normal espresso and steam operation after removal, then installed Beta 5.1 from scratch. Pairing, reconnecting, grinder and brew-water recording, recipe settings and the Home screen color, Visualizer, and Beanconqueror all worked. The owner’s machine required one-off cleanup of files left by an unreleased test build before the clean install. Beta 5.1 does not install those files, so first-time installs do not require that cleanup.
+The Beta Test Kit includes the machine setup and removal tools. The owner verified compatibility checks, installation, pairing, removal, and reinstall on display 1.1.1-70. See the [owner testing and setup notes](BETA-TEST-KIT.md#owner-testing-on-111-70--december-23-2026).
 
 ## Troubleshooting
 
@@ -193,7 +187,7 @@ Companion’s original source is licensed under the [Mozilla Public License 2.0]
 - **Prepare for data loss or recovery.** Export the journal and recipes you want to keep before changing builds. Keep any machine recovery backup private and available before attempting machine-side changes. Incompatible software, interrupted updates, or storage failure can leave a setup unusable. Recovery and data preservation are not guaranteed.
 - **Understand the readings.** Shot timing, dose, and yield depend on the readings received. Cup flow is calculated from scale weight. Nominal pressure and pre-infusion settings are not measured pressure curves. Use the graphs as brewing aids and use the manufacturer’s procedures for safety checks.
 - **Protect pairing and network access.** Pair only with equipment you own or administer. Use a trusted local network and keep pairing QR codes, keys, and backups private. Keep machine services off the public internet. Review what you share with third-party services, including any tasting notes.
-- **Check compatibility after an update.** Android builds, machine firmware, and machine-side services can change independently. Check the [documented test combinations](android/README.md#review-status) and verify basic operation before relying on live recording or recipe application after an update.
+- **Check compatibility after an update.** Android builds, machine firmware, and machine-side services can change independently. Check the [documented test combinations](android/README.md#review-status--december-3-2026) and verify basic operation before relying on live recording or recipe application after an update.
 - **Check your warranty and service terms.** Ask the seller or manufacturer how third-party software may affect service for your machine. Describe your setup accurately if you request service. Rights protected by applicable law remain in effect.
 - **Independent project and third-party rights.** Rotary Pumpers develops Companion independently of MerakiTech. Product names identify equipment and integrations. The release does not distribute manufacturer firmware. Third-party components retain their own licenses. Follow applicable laws and license terms.
 - **Warranty, liability, and support.** The software is provided as is under the [Mozilla Public License 2.0](LICENSE). See sections 6 and 7 for the warranty disclaimer and liability limits. Individual support, future compatibility, and recovery are not guaranteed.
